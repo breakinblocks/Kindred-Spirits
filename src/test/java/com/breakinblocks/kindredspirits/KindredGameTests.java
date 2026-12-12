@@ -27,6 +27,7 @@ import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.network.Connection;
@@ -46,6 +47,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.MobSpawnSettings;
@@ -61,6 +64,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -74,6 +78,7 @@ public final class KindredGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
 
     static {
+        TESTS.put("guideme_book_crafting", KindredGameTests::guideBookCrafting);
         TESTS.put("custom_sounds_resolve_and_serialize", KindredGameTests::soundPackets);
         TESTS.put("particle_types_round_trip", KindredGameTests::particleCodecs);
         TESTS.put("dragon_cloud_uses_custom_visual_particles", KindredGameTests::dragonParticles);
@@ -214,6 +219,37 @@ public final class KindredGameTests {
     private static CompanionEntity deployed(ServerPlayer player) {
         UUID uuid = KindredAttachments.bond(player).companion().orElseThrow();
         return (CompanionEntity) player.level().getEntity(uuid);
+    }
+
+    private static void guideBookCrafting(GameTestHelper h) {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var guideId = KindredSpirits.id("guide");
+        var recipes = server.getRecipeManager();
+        boolean installed = ModList.get().isLoaded("guideme");
+        h.assertTrue(
+                recipes.byKey(ResourceKey.create(Registries.RECIPE, guideId)).isPresent() == installed,
+                "The guide recipe must follow GuideME availability");
+        h.assertTrue(
+                (server.getAdvancements().get(KindredSpirits.id("recipes/guide")) != null) == installed,
+                "The guide recipe unlock must follow GuideME availability");
+        if (installed) {
+            var input = CraftingInput.of(
+                    2,
+                    2,
+                    List.of(
+                            new ItemStack(Items.APPLE), new ItemStack(Items.POTATO),
+                            new ItemStack(Items.BOOK), new ItemStack(Items.CARROT)));
+            var recipe = recipes.getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow();
+            var book = recipe.value().assemble(input);
+            h.assertTrue(recipe.id().identifier().equals(guideId), "The four ingredients must craft the guide");
+            h.assertTrue(
+                    book.getCount() == 1 && book.is(BuiltInRegistries.ITEM.getValue(Identifier.parse("guideme:guide"))),
+                    "Crafting must yield one GuideME book");
+            var component = BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(Identifier.parse("guideme:guide_id"));
+            h.assertTrue(guideId.equals(book.get(component)), "The book must open the Kindred Spirits guide");
+        }
+        h.succeed();
     }
 
     private static void advancements(GameTestHelper h) {

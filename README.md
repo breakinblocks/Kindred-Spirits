@@ -14,7 +14,7 @@ animations, stat curve and ability set.
 ## Integrations
 
 - **GeckoLib** (required) - companion models and animations
-- **GuideME** (optional) - hold G over the Kindred Charm or a spirit spawn egg in your inventory to open its guide page. Open the full guide with `/guidemec kindredspirits:guide open`.
+- **GuideME** (optional) - craft the Kindred Spirits guide with one book, carrot, apple, and potato in any arrangement. Use the book or run `/guidemec kindredspirits:guide open` to read it. Hold G over the Kindred Charm or a spirit spawn egg to open its page.
 - **Jade** (optional) - your bonded companion's level, stars and bond level on its tooltip
 - **JEI** (optional) - info pages for Kindred Spirits items
 
