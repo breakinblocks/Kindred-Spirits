@@ -13,20 +13,20 @@ public final class KindredClientHooks {
     public static void acceptCharmView(CharmView view, boolean open) {
         Minecraft minecraft = Minecraft.getInstance();
 
-        if (minecraft.screen instanceof KindredCharmScreen screen) {
+        if (minecraft.gui.screen() instanceof KindredCharmScreen screen) {
             screen.updateView(view);
             return;
         }
 
         if (open) {
-            minecraft.setScreen(new KindredCharmScreen(view));
+            minecraft.gui.setScreen(new KindredCharmScreen(view));
         }
     }
 
     public static void openAbilities(int entityId) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null && minecraft.level.getEntity(entityId) instanceof CompanionEntity companion) {
-            minecraft.setScreen(new CompanionAbilitiesScreen(companion));
+            minecraft.gui.setScreen(new CompanionAbilitiesScreen(companion));
         }
     }
 

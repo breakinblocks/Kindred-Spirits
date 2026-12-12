@@ -32,6 +32,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -348,7 +349,7 @@ public final class CompanionAbilities {
 
             Vec3 leap = target.position().subtract(companion.position()).normalize();
             companion.setDeltaMovement(new Vec3(leap.x * 0.85, 0.45, leap.z * 0.85));
-            companion.hurtMarked = true;
+            companion.syncVelocity = true;
 
             companion.scheduleLeapImpact(companion.attackDamage() * DAMAGE_MULTIPLIER, SLAM_RADIUS, KNOCKBACK);
         }
@@ -597,7 +598,7 @@ public final class CompanionAbilities {
             CompanionLights lights = companion.lights();
             BlockPos pos = companion.blockPosition();
 
-            lights.sweep(level, this.id, pos.getCenter(), CompanionLights.NO_EXPIRY, MAX_DISTANCE);
+            lights.sweep(level, this.id, Vec3.atCenterOf(pos), CompanionLights.NO_EXPIRY, MAX_DISTANCE);
             if (!lights.holds(this.id, pos)) {
                 lights.place(
                         level, this.id, pos, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, LEVEL), 1);
@@ -629,7 +630,7 @@ public final class CompanionAbilities {
 
             List<BlockPos> ores = new ArrayList<>();
             for (BlockPos pos : BlockPosUtil.cube(companion.blockPosition(), RADIUS)) {
-                if (level.isLoaded(pos) && level.getBlockState(pos).is(Tags.Blocks.ORES)) {
+                if (level.isLoaded(pos) && level.getBlockState(pos).is(Tags.BlockItems.ORES.block())) {
                     ores.add(pos.immutable());
                     if (ores.size() >= MAX_POSITIONS) {
                         break;
@@ -692,7 +693,8 @@ public final class CompanionAbilities {
                         remaining > 0;
                         remaining -= result.getMaxStackSize()) {
                     inventory.placeItemBackInInventory(
-                            result.copyWithCount(Math.min(remaining, result.getMaxStackSize())));
+                            result.copyWithCount(Math.min(remaining, result.getMaxStackSize())),
+                            Prediction.SERVER_ONLY);
                 }
                 smelted += stack.getCount();
             }

@@ -22,7 +22,7 @@ public final class KindredBlocks {
                     .replaceable()
                     .instabreak()
                     .noTerrainParticles()
-                    .pushReaction(PushReaction.DESTROY)
+                    .pushReaction(PushReaction.POPPED)
                     .sound(SoundType.CANDLE)
                     .lightLevel(state -> WispLightBlock.LIGHT));
 

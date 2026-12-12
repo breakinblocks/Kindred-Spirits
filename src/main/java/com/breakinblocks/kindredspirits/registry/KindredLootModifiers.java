@@ -4,6 +4,8 @@ import com.breakinblocks.kindredspirits.KindredSpirits;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.Optional;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -25,8 +27,8 @@ public final class KindredLootModifiers {
         private static final MapCodec<TrexEgg> CODEC =
                 RecordCodecBuilder.mapCodec(i -> codecStart(i).apply(i, TrexEgg::new));
 
-        public TrexEgg(LootItemCondition[] conditions, int priority) {
-            super(conditions, priority);
+        public TrexEgg(Optional<Holder<LootItemCondition>> condition, int priority) {
+            super(condition, priority);
         }
 
         @Override

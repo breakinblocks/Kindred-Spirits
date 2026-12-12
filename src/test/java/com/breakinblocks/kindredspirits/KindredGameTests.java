@@ -38,6 +38,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -46,10 +48,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -153,6 +155,7 @@ public final class KindredGameTests {
                         ResourceKey.create(Registries.TEST_FUNCTION, KindredSpirits.id(name)),
                         new TestData<>(
                                 environment,
+                                Level.OVERWORLD,
                                 KindredSpirits.id("empty"),
                                 name.equals("quokka_hurt_throws_once_and_flees") ? 300 : 120,
                                 2,
@@ -273,7 +276,7 @@ public final class KindredGameTests {
                 "Bonding to the cap must grant every bond advancement");
 
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
-        player.setItemInHand(hand, new ItemStack(Items.RED_DYE));
+        player.setItemInHand(hand, new ItemStack(Items.DYE.red()));
         pet.mobInteract(player, hand);
         h.assertTrue(done.test("dye"), "Dyeing must grant True Colours");
         player.setItemInHand(hand, new ItemStack(Items.WOLF_ARMOR));
@@ -301,26 +304,18 @@ public final class KindredGameTests {
             level.setBlockAndUpdate(top.below(depth), Blocks.SAND.defaultBlockState());
         }
         var generator = level.getChunkSource().getGenerator();
-        var feature = KindredFeatures.BEACH_SUSPICIOUS_SAND.get();
+        var feature = level.registryAccess()
+                .lookupOrThrow(Registries.FEATURE)
+                .getValue(KindredSpirits.id("beach_suspicious_sand"));
         boolean previous = KindredConfig.COMMON.beachSuspiciousSand.get();
         try {
             KindredConfig.COMMON.beachSuspiciousSand.set(false);
             h.assertTrue(
-                    !feature.place(
-                            NoneFeatureConfiguration.INSTANCE,
-                            level,
-                            generator,
-                            net.minecraft.util.RandomSource.create(1),
-                            top.above()),
+                    !feature.place(level, generator, RandomSource.create(1), top.above()),
                     "With beach_suspicious_sand off the feature must place nothing");
             KindredConfig.COMMON.beachSuspiciousSand.set(true);
             h.assertTrue(
-                    feature.place(
-                            NoneFeatureConfiguration.INSTANCE,
-                            level,
-                            generator,
-                            net.minecraft.util.RandomSource.create(1),
-                            top.above()),
+                    feature.place(level, generator, RandomSource.create(1), top.above()),
                     "The feature must place into beach sand");
         } finally {
             KindredConfig.COMMON.beachSuspiciousSand.set(previous);
@@ -470,7 +465,7 @@ public final class KindredGameTests {
                     "A companion in a bed must get Regeneration II");
 
             BlockPos bed = h.absolutePos(used);
-            ItemStack dye = new ItemStack(Items.RED_DYE);
+            ItemStack dye = new ItemStack(Items.DYE.red());
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, dye);
             h.getLevel()
                     .getBlockState(bed)
@@ -745,7 +740,7 @@ public final class KindredGameTests {
     private static void mirrorStrike(GameTestHelper h) {
         ServerPlayer player = player(h);
         CompanionEntity pet = pet(h, CompanionSpecies.MINI_PLAYER, player, true);
-        LivingEntity target = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(5, 1, 4));
+        LivingEntity target = h.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 4));
         float before = target.getHealth();
         target.hurtServer(h.getLevel(), player.damageSources().playerAttack(player), 4);
         h.assertTrue(
@@ -761,7 +756,7 @@ public final class KindredGameTests {
         boolean previous = KindredConfig.COMMON.abilitiesEnabled.get();
         ServerPlayer player = player(h);
         CompanionEntity pet = pet(h, CompanionSpecies.TREX, player, true);
-        LivingEntity target = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(5, 1, 4));
+        LivingEntity target = h.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 4));
         try {
             KindredConfig.COMMON.abilitiesEnabled.set(false);
             float health = target.getHealth();
@@ -1041,7 +1036,7 @@ public final class KindredGameTests {
     }
 
     private static void canceledTransform(GameTestHelper h) {
-        var fox = h.spawnWithNoFreeWill(EntityType.FOX, new BlockPos(4, 1, 4));
+        var fox = h.spawnWithNoFreeWill(EntityTypes.FOX, new BlockPos(4, 1, 4));
         Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> cancel = event -> {
             if (event.getEntity() instanceof CompanionEntity pet
                     && pet.species() == CompanionSpecies.NIGHTFOX
@@ -1181,7 +1176,7 @@ public final class KindredGameTests {
         ServerPlayer owner = player(h);
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         CompanionEntity trex = pet(h, CompanionSpecies.TREX, owner, true);
-        owner.setItemInHand(hand, new ItemStack(Items.RED_DYE));
+        owner.setItemInHand(hand, new ItemStack(Items.DYE.red()));
         trex.mobInteract(owner, hand);
         int red = net.minecraft.world.item.DyeColor.RED.getId();
         h.assertTrue(trex.getDyeId() == red, "Dye recolours an owned companion");
@@ -1195,7 +1190,7 @@ public final class KindredGameTests {
         h.assertTrue(trex.getDyeId() == CompanionEntity.NO_DYE, "A water bucket washes the dye off");
         h.assertTrue(owner.getItemInHand(hand).is(Items.WATER_BUCKET), "Washing keeps the water bucket");
         CompanionEntity mini = pet(h, CompanionSpecies.MINI_PLAYER, owner, false);
-        owner.setItemInHand(hand, new ItemStack(Items.BLUE_DYE));
+        owner.setItemInHand(hand, new ItemStack(Items.DYE.blue()));
         mini.mobInteract(owner, hand);
         h.assertTrue(mini.getDyeId() == CompanionEntity.NO_DYE, "The Mini Player keeps its player skin instead of dye");
         finish(h, owner);
@@ -1222,8 +1217,8 @@ public final class KindredGameTests {
         ServerPlayer owner = player(h);
         CompanionEntity quokka = pet(h, CompanionSpecies.QUOKKA, owner, true);
         quokka.setEquipment(new ItemStack(KindredItems.QUOKKA_SNACK.get()));
-        var zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(5, 1, 4));
-        var skeleton = h.spawnWithNoFreeWill(EntityType.SKELETON, new BlockPos(7, 1, 4));
+        var zombie = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(5, 1, 4));
+        var skeleton = h.spawnWithNoFreeWill(EntityTypes.SKELETON, new BlockPos(7, 1, 4));
         // Find a deterministic successful roll without relying on a particular random implementation.
         long seed = 0;
         while (true) {
@@ -1262,9 +1257,9 @@ public final class KindredGameTests {
     }
 
     private static void quokkaCharm(GameTestHelper h) {
-        var zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(5, 1, 4));
-        var skeleton = h.spawnWithNoFreeWill(EntityType.SKELETON, new BlockPos(7, 1, 4));
-        var cow = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 1, 4));
+        var zombie = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(5, 1, 4));
+        var skeleton = h.spawnWithNoFreeWill(EntityTypes.SKELETON, new BlockPos(7, 1, 4));
+        var cow = h.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 1, 4));
         QuokkaSupport.charm(zombie, 5);
         zombie.setTarget(cow);
         h.assertTrue(
@@ -1284,8 +1279,8 @@ public final class KindredGameTests {
     }
 
     private static void quokkaCharmSave(GameTestHelper h) {
-        var mob = h.spawnWithNoFreeWill(EntityType.PIGLIN, new BlockPos(5, 1, 4));
-        var other = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(7, 1, 4));
+        var mob = h.spawnWithNoFreeWill(EntityTypes.PIGLIN, new BlockPos(5, 1, 4));
+        var other = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(7, 1, 4));
         QuokkaSupport.charm(mob, 400);
         h.assertTrue(
                 mob.getBrain()
@@ -1296,7 +1291,7 @@ public final class KindredGameTests {
         TagValueOutput output = TagValueOutput.createWithContext(
                 ProblemReporter.DISCARDING, h.getLevel().registryAccess());
         mob.save(output);
-        var loaded = EntityType.PIGLIN.create(h.getLevel(), EntitySpawnReason.LOAD);
+        var loaded = EntityTypes.PIGLIN.create(h.getLevel(), EntitySpawnReason.LOAD);
         loaded.load(
                 TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), output.buildResult()));
         h.assertTrue(
@@ -1309,10 +1304,10 @@ public final class KindredGameTests {
     private static void quokkaBreeding(GameTestHelper h) {
         ServerPlayer owner = player(h);
         CompanionEntity quokka = pet(h, CompanionSpecies.QUOKKA, owner, true);
-        var first = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(5, 1, 4));
-        var second = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(6, 1, 4));
-        var lonePig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(5, 1, 6));
-        for (int i = 0; i < 16; i++) h.spawnWithNoFreeWill(EntityType.SHEEP, new BlockPos(5 + i % 4, 1, 5 + i / 4));
+        var first = h.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 4));
+        var second = h.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(6, 1, 4));
+        var lonePig = h.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(5, 1, 6));
+        for (int i = 0; i < 16; i++) h.spawnWithNoFreeWill(EntityTypes.SHEEP, new BlockPos(5 + i % 4, 1, 5 + i / 4));
         QuokkaSupport.breed(quokka, owner);
         h.assertTrue(
                 first.isInLove() && second.isInLove() && !lonePig.isInLove(), "Only compatible pairs enter love mode");
@@ -1341,7 +1336,7 @@ public final class KindredGameTests {
         second.setBonded(true);
         first.addExperience(Integer.MAX_VALUE);
         second.addExperience(Integer.MAX_VALUE);
-        var calf = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(5, 1, 4));
+        var calf = h.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 4));
         calf.setAge(-100);
         QuokkaSupport.tick(first);
         QuokkaSupport.tick(second);
@@ -1383,7 +1378,7 @@ public final class KindredGameTests {
 
     private static void quokkaFlee(GameTestHelper h) {
         CompanionEntity wild = h.spawn(KindredEntities.type(CompanionSpecies.QUOKKA), new BlockPos(5, 1, 4));
-        var attacker = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(7, 1, 4));
+        var attacker = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(7, 1, 4));
         wild.hurtServer(h.getLevel(), attacker.damageSources().mobAttack(attacker), 1);
         h.assertTrue(wild.isQuokkaFleeing(), "Hurt wild adults enter the escape window");
         var babies = h.getLevel()
@@ -1392,7 +1387,7 @@ public final class KindredGameTests {
         h.assertTrue(
                 babies.size() == 1 && babies.getFirst().getDeltaMovement().x > 0,
                 "One baby is thrown toward the attacker");
-        wild.invulnerableTime = 0;
+        wild.setInvulnerableTime(0);
         wild.hurtServer(h.getLevel(), attacker.damageSources().mobAttack(attacker), 1);
         h.assertTrue(
                 h.getLevel()
@@ -1403,15 +1398,15 @@ public final class KindredGameTests {
                                 .size()
                         == 1,
                 "Hits during the same escape cannot flood the world with babies");
-        h.runAfterDelay(5, () -> {
-            h.assertTrue(
-                    wild.getMoveControl().getSpeedModifier() == 1.5 && !wild.isSprinting(),
-                    "Escape uses 1.5x movement without adding Minecraft's separate sprint bonus");
-        });
-        h.runAfterDelay(202, () -> {
-            h.assertTrue(!wild.isQuokkaFleeing(), "Escape ends after ten seconds");
-            h.succeed();
-        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(
+                        wild.isQuokkaFleeing()
+                                && wild.getMoveControl().getSpeedModifier() == 1.5
+                                && !wild.isSprinting(),
+                        "Escape uses 1.5x movement without adding Minecraft's separate sprint bonus"))
+                .thenWaitUntil(() -> h.assertTrue(h.getTick() >= 202, "Waiting for the escape window to expire"))
+                .thenExecute(() -> h.assertFalse(wild.isQuokkaFleeing(), "Escape ends after ten seconds"))
+                .thenSucceed();
     }
 
     private static void trexGloves(GameTestHelper h) {
@@ -1458,23 +1453,23 @@ public final class KindredGameTests {
         ServerPlayer owner = player(h);
         CompanionEntity dragon = pet(h, CompanionSpecies.BABY_DRAGON, owner, true);
         dragon.setEquipment(new ItemStack(KindredItems.DRAGON_TABLET.get()));
-        var husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 1, 8));
-        float before = husk.getHealth();
-        dragon.callMeteor(husk);
-        AABB column = husk.getBoundingBox().inflate(1, 16, 1);
+        var target = h.spawnWithNoFreeWill(EntityTypes.CREEPER, new BlockPos(4, 1, 8));
+        float before = target.getHealth();
+        dragon.callMeteor(target);
+        AABB column = target.getBoundingBox().inflate(1, 16, 1);
         var meteors = h.getLevel().getEntitiesOfClass(MeteorEntity.class, column);
         h.assertTrue(
                 meteors.size() == 1
                         && meteors.getFirst().getOwner() == dragon
-                        && meteors.getFirst().getY() > husk.getY() + 10,
+                        && meteors.getFirst().getY() > target.getY() + 10,
                 "Meteor Call must drop one meteor, owned by the dragon, from above the target");
         h.succeedWhen(() -> {
             h.assertTrue(
                     h.getLevel().getEntitiesOfClass(MeteorEntity.class, column).isEmpty(),
                     "The meteor must reach the ground");
             h.assertTrue(
-                    husk.getHealth() <= before - 8.0f,
-                    "The impact must deal Meteor Call's 8 damage (health " + husk.getHealth() + ")");
+                    target.getHealth() <= before - 8.0f,
+                    "The impact must deal Meteor Call's 8 damage (health " + target.getHealth() + ")");
             h.getLevel().getServer().getPlayerList().remove(owner);
         });
     }
@@ -1563,7 +1558,7 @@ public final class KindredGameTests {
     private static void spiritArrow(GameTestHelper h) {
         ServerPlayer owner = player(h);
         CompanionEntity pet = pet(h, CompanionSpecies.MINI_PLAYER, owner, true);
-        var husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 1, 9));
+        var husk = h.spawnWithNoFreeWill(EntityTypes.HUSK, new BlockPos(4, 1, 9));
         pet.performRangedAttack(husk, 1.0f);
         var arrows =
                 h.getLevel().getEntitiesOfClass(SpiritArrow.class, h.getBounds().inflate(4));
@@ -1667,18 +1662,16 @@ public final class KindredGameTests {
         ServerPlayer owner = player(h);
         ServerPlayer stranger = player(h);
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
-        var wild = h.spawnWithNoFreeWill(EntityType.WOLF, new BlockPos(4, 1, 4));
-        var mine = h.spawnWithNoFreeWill(EntityType.WOLF, new BlockPos(6, 1, 4));
-        var theirs = h.spawnWithNoFreeWill(EntityType.WOLF, new BlockPos(8, 1, 4));
+        var wild = h.spawnWithNoFreeWill(EntityTypes.WOLF, new BlockPos(4, 1, 4));
+        var mine = h.spawnWithNoFreeWill(EntityTypes.WOLF, new BlockPos(6, 1, 4));
+        var theirs = h.spawnWithNoFreeWill(EntityTypes.WOLF, new BlockPos(8, 1, 4));
         mine.tame(owner);
         mine.setCustomName(net.minecraft.network.chat.Component.literal("Fenrir"));
-        mine.setBodyArmorItem(new ItemStack(Items.WOLF_ARMOR));
+        mine.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.WOLF_ARMOR));
         theirs.tame(stranger);
         owner.setItemInHand(hand, new ItemStack(KindredItems.GOLDEN_BONE.get()));
         for (var wolf : List.of(wild, mine, theirs)) {
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
-                    new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
-                            owner, hand, wolf));
+            owner.interactOn(wolf, hand, Vec3.ZERO);
         }
         h.assertTrue(
                 wild.isRemoved() && mine.isRemoved() && !theirs.isRemoved(),
@@ -1766,7 +1759,7 @@ public final class KindredGameTests {
                     Math.abs(stored.modified().get(2) - pet.getAttributeValue(Attributes.ARMOR)) < 0.001,
                     "Resting stats must include wolf armour");
             h.assertTrue(pet.hasAbility(CompanionAbilities.BEST_FRIEND), "Best Friend unlocks at bond five");
-            var victim = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 1, 4));
+            var victim = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(6, 1, 4));
             var event = new net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent(victim, owner, 10);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
             h.assertTrue(event.getDroppedExperience() == 15, "Best Friend adds half again to experience drops");
@@ -1779,13 +1772,16 @@ public final class KindredGameTests {
                 .registryAccess()
                 .getOrThrow(net.minecraft.world.level.biome.Biomes.JUNGLE)
                 .value();
-        var spawns = jungle.getMobSettings().getMobs(MobCategory.CREATURE).unwrap();
+        var spawns = jungle.getModifiedEnvironmentAttributes()
+                .applyModifier(EnvironmentAttributes.NATURAL_MOB_SPAWNS, MobSpawnSettings.EMPTY)
+                .getMobsToSpawn(MobCategory.CREATURE)
+                .unwrap();
         h.assertTrue(
                 spawns.stream()
                         .anyMatch(entry -> entry.value().type() == KindredEntities.type(CompanionSpecies.QUOKKA)
                                 && entry.weight() == 2
-                                && entry.value().minCount() == 1
-                                && entry.value().maxCount() == 3),
+                                && entry.value().count().minInclusive() == 1
+                                && entry.value().count().maxInclusive() == 3),
                 "Jungles must load the weight-two Quokka biome modifier");
         h.assertTrue(
                 new ItemStack(Items.FERN).is(CompanionSpecies.QUOKKA.tamingTag()),
@@ -1828,8 +1824,8 @@ public final class KindredGameTests {
         CompanionEntity quokka = pet(h, CompanionSpecies.QUOKKA, owner, true);
         quokka.addExperience(Integer.MAX_VALUE);
         quokka.setDisabledAbilityNames(List.of("always_happy"));
-        var calf = h.spawn(EntityType.COW, new BlockPos(5, 1, 4));
-        var locked = h.spawn(EntityType.COW, new BlockPos(6, 1, 4));
+        var calf = h.spawn(EntityTypes.COW, new BlockPos(5, 1, 4));
+        var locked = h.spawn(EntityTypes.COW, new BlockPos(6, 1, 4));
         calf.setAge(-1000);
         locked.setAge(-1000);
         owner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_DANDELION));
@@ -1919,7 +1915,7 @@ public final class KindredGameTests {
     private static void dragonParticles(GameTestHelper h) {
         ServerPlayer owner = player(h);
         CompanionEntity dragon = pet(h, CompanionSpecies.BABY_DRAGON, owner, true);
-        var target = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(7, 1, 4));
+        var target = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(7, 1, 4));
         dragon.setTarget(target);
         CompanionAbilities.DRAGON_BREATH.serverTick(dragon, owner);
         var clouds = h.getLevel()
@@ -1935,7 +1931,7 @@ public final class KindredGameTests {
         h.assertTrue(
                 !output.buildResult().contains("potion_contents"),
                 "The custom pool stays visual-only, with no potion effects");
-        var loaded = EntityType.AREA_EFFECT_CLOUD.create(h.getLevel(), EntitySpawnReason.LOAD);
+        var loaded = EntityTypes.AREA_EFFECT_CLOUD.create(h.getLevel(), EntitySpawnReason.LOAD);
         loaded.load(
                 TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), output.buildResult()));
         h.assertTrue(

@@ -40,6 +40,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Prediction;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -250,7 +251,7 @@ public class KindredCharmItem extends Item {
         apply(player, live, entity -> {}, snap -> snap.withEquipment(ItemStack.EMPTY));
 
         if (!taken.isEmpty()) {
-            player.getInventory().placeItemBackInInventory(taken);
+            player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
         }
     }
 
@@ -405,7 +406,7 @@ public class KindredCharmItem extends Item {
             }
             if (!snapshot.equipment().isEmpty()) {
                 player.getInventory()
-                        .placeItemBackInInventory(snapshot.equipment().copy());
+                        .placeItemBackInInventory(snapshot.equipment().copy(), Prediction.SERVER_ONLY);
             }
         }
 
@@ -436,7 +437,7 @@ public class KindredCharmItem extends Item {
         }
 
         if (!equipment.isEmpty()) {
-            player.getInventory().placeItemBackInInventory(equipment);
+            player.getInventory().placeItemBackInInventory(equipment, Prediction.SERVER_ONLY);
         }
         companion.burst(KindredParticles.SUMMON_RUNE.get(), 16);
         companion.playSound(KindredSounds.CHARM_SUMMON.get(), 0.6f, 1.0f);

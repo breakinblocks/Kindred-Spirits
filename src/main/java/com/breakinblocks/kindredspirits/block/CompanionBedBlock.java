@@ -1,6 +1,5 @@
 package com.breakinblocks.kindredspirits.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
@@ -25,7 +24,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class CompanionBedBlock extends Block {
-    public static final MapCodec<CompanionBedBlock> CODEC = simpleCodec(CompanionBedBlock::new);
     public static final EnumProperty<CushionColor> COLOR = EnumProperty.create("color", CushionColor.class);
     public static final double SLEEP_HEIGHT = 5.0 / 16.0;
     private static final VoxelShape OUTLINE = Block.box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
@@ -38,11 +36,6 @@ public class CompanionBedBlock extends Block {
 
     public static boolean isBed(BlockState state) {
         return state.getBlock() instanceof CompanionBedBlock;
-    }
-
-    @Override
-    public MapCodec<CompanionBedBlock> codec() {
-        return CODEC;
     }
 
     @Override

@@ -6,12 +6,12 @@ import com.breakinblocks.kindredspirits.companion.CompanionSpecies;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
-import net.minecraft.advancements.criterion.ContextAwarePredicate;
-import net.minecraft.advancements.criterion.EntityPredicate;
-import net.minecraft.advancements.criterion.MinMaxBounds;
-import net.minecraft.advancements.criterion.SimpleCriterionTrigger;
+import net.minecraft.advancements.predicates.MinMaxBounds;
+import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 public class CompanionTrigger extends SimpleCriterionTrigger<CompanionTrigger.TriggerInstance> {
     private static final Codec<CompanionSpecies> SPECIES_CODEC = StringRepresentable.fromEnum(CompanionSpecies::values);
@@ -59,16 +59,14 @@ public class CompanionTrigger extends SimpleCriterionTrigger<CompanionTrigger.Tr
     }
 
     public record TriggerInstance(
-            Optional<ContextAwarePredicate> player,
+            Optional<Holder<LootItemCondition>> player,
             Event event,
             Optional<CompanionSpecies> species,
             MinMaxBounds.Ints value,
             Optional<Boolean> atMax)
             implements SimpleCriterionTrigger.SimpleInstance {
         public static final Codec<TriggerInstance> CODEC = RecordCodecBuilder.create(i -> i.group(
-                        EntityPredicate.ADVANCEMENT_CODEC
-                                .optionalFieldOf("player")
-                                .forGetter(TriggerInstance::player),
+                        LootItemCondition.CODEC.optionalFieldOf("player").forGetter(TriggerInstance::player),
                         Event.CODEC.fieldOf("event").forGetter(TriggerInstance::event),
                         SPECIES_CODEC.optionalFieldOf("species").forGetter(TriggerInstance::species),
                         MinMaxBounds.Ints.CODEC

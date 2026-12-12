@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "kindredspirits:companion_bed"
+        "recipes": "kindredspirits:companion_bed"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

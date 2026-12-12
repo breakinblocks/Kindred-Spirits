@@ -36,7 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -57,6 +57,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
@@ -900,7 +901,7 @@ public class CompanionEntity extends TamableAnimal
         this.consumeWithFeedback(player, stack);
 
         if (!previous.isEmpty()) {
-            player.getInventory().placeItemBackInInventory(previous);
+            player.getInventory().placeItemBackInInventory(previous, Prediction.SERVER_ONLY);
         }
 
         player.sendSystemMessage(Component.translatable(
@@ -2003,8 +2004,10 @@ public class CompanionEntity extends TamableAnimal
 
         for (LivingEntity victim :
                 this.hostilesWithin(level, this.getBoundingBox().inflate(impact.radius), target)) {
-            victim.hurtServer(level, source, victim == target ? impact.damage : impact.damage * 0.5f);
-            victim.knockback(impact.knockback, this.getX() - victim.getX(), this.getZ() - victim.getZ());
+            float damage = victim == target ? impact.damage : impact.damage * 0.5f;
+            victim.hurtServer(level, source, damage);
+            victim.knockback(
+                    impact.knockback, this.getX() - victim.getX(), this.getZ() - victim.getZ(), source, damage);
         }
 
         this.startShockwave();

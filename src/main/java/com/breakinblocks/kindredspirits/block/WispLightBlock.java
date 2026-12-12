@@ -1,7 +1,6 @@
 package com.breakinblocks.kindredspirits.block;
 
 import com.breakinblocks.kindredspirits.registry.KindredParticles;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -14,17 +13,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class WispLightBlock extends Block {
-    public static final MapCodec<WispLightBlock> CODEC = simpleCodec(WispLightBlock::new);
     public static final int LIGHT = 10;
     private static final VoxelShape SHAPE = Block.box(6.0, 0.0, 6.0, 10.0, 6.0, 10.0);
 
     public WispLightBlock(BlockBehaviour.Properties properties) {
         super(properties);
-    }
-
-    @Override
-    public MapCodec<WispLightBlock> codec() {
-        return CODEC;
     }
 
     @Override

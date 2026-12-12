@@ -41,7 +41,10 @@ repositories {
     maven {
         name = 'BlameJared'
         url = 'https://maven.blamejared.com/'
-        content { includeGroup 'mezz.jei' }
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
     }
     maven {
         name = 'Modrinth'
@@ -120,12 +123,10 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
+    localRuntime "org.appliedenergistics:guideme:${guideme_version}"
+
     compileOnly "maven.modrinth:jade:${jade_version}"
     localRuntime "maven.modrinth:jade:${jade_version}"
-
-    compileOnly "maven.modrinth:oracle-index:${oracle_index_version}"
-    localRuntime "maven.modrinth:oracle-index:${oracle_index_version}"
-    localRuntime "maven.modrinth:architectury-api:${architectury_version}"
 
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
     localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
@@ -339,8 +340,25 @@ tasks.named('processResources', ProcessResources).configure {
         expand replaceProperties
     }
 
-    from("$rootDir/wiki") {
-        into "assets/oracle_index/books/${mod_id}"
+    from('wiki/docs') {
+        include '**/*.mdx'
+        into "assets/${mod_id}/guides/${mod_id}/guide"
+        rename { it.replaceFirst(/\.mdx$/, '.md') }
+        filteringCharset = 'UTF-8'
+        eachFile {
+            // The wiki supplies its own page heading and uses extensionless links.
+            String title
+            filter { String line ->
+                if (line.startsWith('title: ')) {
+                    title = line.substring(7)
+                } else if (line == '---' && title != null) {
+                    String heading = "---\n\n# ${title}"
+                    title = null
+                    return heading
+                }
+                line.replaceAll(/\]\((\.{1,2}\/[a-z0-9_\/]+)\)/, ']($1.md)')
+            }
+        }
     }
 }
 
@@ -406,7 +424,7 @@ publishMods {
         clientRequired = true
         serverRequired = true
         requires('geckolib')
-        optional('jei', 'jade', 'curios', 'oracle-index')
+        optional('jei', 'jade', 'curios', 'guideme')
     }
 }
 

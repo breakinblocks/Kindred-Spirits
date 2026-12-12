@@ -54,7 +54,7 @@ public class KindredSpirits {
         KindredMenus.MENUS.register(modEventBus);
         KindredTriggers.TRIGGERS.register(modEventBus);
 
-        modContainer.registerConfig(ModConfig.Type.COMMON, KindredConfig.COMMON_SPEC);
+        modContainer.registerConfig(ModConfig.Type.LOCAL, KindredConfig.COMMON_SPEC, "kindredspirits-common.toml");
 
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::createAttributes);

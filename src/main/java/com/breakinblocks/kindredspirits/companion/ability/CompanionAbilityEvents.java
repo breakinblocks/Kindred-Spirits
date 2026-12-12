@@ -7,6 +7,7 @@ import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -103,7 +104,7 @@ public final class CompanionAbilityEvents {
         companionWith(owner, CompanionAbilities.HELPING_HAND).ifPresent(companion -> {
             if (owner.getRandom().nextDouble() < HELPING_HAND_CHANCE
                     && HelpingHandGuard.mayDuplicate(owner.level(), crafted, event.getInventory())) {
-                owner.getInventory().placeItemBackInInventory(crafted.copy());
+                owner.getInventory().placeItemBackInInventory(crafted.copy(), Prediction.SERVER_ONLY);
                 companion.burst(KindredParticles.CRAFT_SPARK.get(), 6);
                 companion.playSound(companion.species().sounds().interact().get(), 0.8f, 1.2f);
             }

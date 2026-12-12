@@ -5,7 +5,6 @@ import com.breakinblocks.kindredspirits.companion.CompanionSpecies;
 import com.breakinblocks.kindredspirits.registry.KindredParticles;
 import com.breakinblocks.kindredspirits.registry.KindredSounds;
 import com.breakinblocks.kindredspirits.util.BlockPosUtil;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -22,11 +21,11 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class TrexEggBlock extends Block {
-    public static final MapCodec<TrexEggBlock> CODEC = simpleCodec(TrexEggBlock::new);
     public static final IntegerProperty HATCH = BlockStateProperties.HATCH;
     private static final int MAX_HATCH = 2;
     private static final int HATCH_TICKS = 6000;
@@ -37,11 +36,6 @@ public class TrexEggBlock extends Block {
     public TrexEggBlock(BlockBehaviour.Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(HATCH, 0));
-    }
-
-    @Override
-    public MapCodec<TrexEggBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -114,7 +108,7 @@ public class TrexEggBlock extends Block {
                 SoundSource.BLOCKS,
                 0.7f,
                 0.9f + random.nextFloat() * 0.2f);
-        if (CompanionSpawns.spawnWild(level, CompanionSpecies.TREX, pos.getCenter(), random.nextFloat() * 360.0f)
+        if (CompanionSpawns.spawnWild(level, CompanionSpecies.TREX, Vec3.atCenterOf(pos), random.nextFloat() * 360.0f)
                 != null) {
             level.destroyBlock(pos, false);
         } else {

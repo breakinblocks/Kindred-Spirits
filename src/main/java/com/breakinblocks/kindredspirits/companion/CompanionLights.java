@@ -79,7 +79,7 @@ public final class CompanionLights {
         for (Iterator<Entry> iterator = list.iterator(); iterator.hasNext(); ) {
             Entry entry = iterator.next();
             boolean expired = expiryTicks != NO_EXPIRY && now - entry.placedAt() >= expiryTicks;
-            boolean far = entry.pos().getCenter().distanceToSqr(origin) > maxDistanceSqr;
+            boolean far = Vec3.atCenterOf(entry.pos()).distanceToSqr(origin) > maxDistanceSqr;
             boolean gone = level.isLoaded(entry.pos())
                     && !level.getBlockState(entry.pos()).is(entry.block());
 

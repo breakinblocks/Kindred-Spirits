@@ -1,9 +1,7 @@
 {
   "type": "kindredspirits:trex_egg",
-  "conditions": [
-    {
-      "condition": "neoforge:loot_table_id",
-      "loot_table_id": "minecraft:archaeology/desert_well"
-    }
-  ]
+  "condition": {
+    "type": "neoforge:loot_table_id",
+    "loot_table_id": "minecraft:archaeology/desert_well"
+  }
 }

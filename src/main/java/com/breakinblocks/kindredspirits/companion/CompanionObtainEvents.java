@@ -26,6 +26,7 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -68,7 +69,7 @@ public final class CompanionObtainEvents {
         CompanionEntity dragon = CompanionSpawns.spawnWild(
                 level,
                 CompanionSpecies.BABY_DRAGON,
-                eggPos.getCenter(),
+                Vec3.atCenterOf(eggPos),
                 level.getRandom().nextFloat() * 360.0f);
         if (dragon != null) {
             level.destroyBlock(eggPos, false);
