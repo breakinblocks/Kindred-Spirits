@@ -26,7 +26,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public final class KindredAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, KindredSpirits.MOD_ID);
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, KindredSpirits.MOD_ID);
 
     public static final Supplier<AttachmentType<Long>> CHARMED = ATTACHMENT_TYPES.register(
             "charmed",

@@ -13,6 +13,7 @@ import com.breakinblocks.kindredspirits.registry.KindredEntities;
 import com.breakinblocks.kindredspirits.registry.KindredMenus;
 import com.google.common.reflect.TypeToken;
 import java.util.List;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -24,34 +25,36 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 @EventBusSubscriber(modid = KindredSpirits.MOD_ID, value = Dist.CLIENT)
 public final class KindredSpiritsClient {
 
     public static void init(IEventBus modEventBus) {
         modEventBus.addListener(KindredSpiritsClient::clientSetup);
-        modEventBus.addListener(KindredSpiritsClient::registerRenderers);
+        registerRenderers(modEventBus);
         modEventBus.addListener(KindredKeyMappings::register);
-        modEventBus.addListener(KindredParticle::register);
-        modEventBus.addListener(KindredSpiritsClient::registerScreens);
+        KindredParticle.register(modEventBus);
+        registerScreens(modEventBus);
         modEventBus.addListener(KindredSpiritsClient::registerRenderStateModifiers);
         modEventBus.addListener(KindredSpiritsClient::registerReloadListeners);
         modEventBus.addListener(KindredSpiritsClient::registerBlockTints);
-        modEventBus.addListener(KindredSpiritsClient::registerItemTints);
+        registerItemTints(modEventBus);
     }
 
     private static void registerBlockTints(RegisterColorHandlersEvent.BlockTintSources event) {
         event.register(List.of(CushionTint.BLOCK), KindredBlocks.COMPANION_BED.get());
     }
 
-    private static void registerItemTints(RegisterColorHandlersEvent.ItemTintSources event) {
-        event.register(KindredSpirits.id("cushion"), CushionTint.Item.MAP_CODEC);
+    private static void registerItemTints(IEventBus modEventBus) {
+        var tints = DeferredRegister.create(ClientRegistries.ITEM_TINT_SOURCE_TYPE, KindredSpirits.MOD_ID);
+        tints.register("cushion", () -> CushionTint.Item.MAP_CODEC);
+        tints.register(modEventBus);
     }
 
     private static void registerRenderStateModifiers(RegisterRenderStateModifiersEvent event) {
@@ -63,8 +66,10 @@ public final class KindredSpiritsClient {
         event.enqueueWork(() -> KindredSpirits.LOGGER.debug("Kindred Spirits client setup complete"));
     }
 
-    private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(KindredMenus.COMPANION_STORAGE.get(), KindredStorageScreen::new);
+    private static void registerScreens(IEventBus modEventBus) {
+        var screens = DependentDeferredRegister.createMenuScreens(KindredSpirits.MOD_ID);
+        screens.registerScreen(KindredMenus.COMPANION_STORAGE, KindredStorageScreen::new);
+        screens.register(modEventBus);
     }
 
     private static void registerReloadListeners(AddClientReloadListenersEvent event) {
@@ -72,16 +77,18 @@ public final class KindredSpiritsClient {
                 resourceManager -> CompanionSkins.clear());
     }
 
-    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+    private static void registerRenderers(IEventBus modEventBus) {
+        var renderers = DependentDeferredRegister.createEntityRenderers(KindredSpirits.MOD_ID);
         for (CompanionSpecies species : CompanionSpecies.values()) {
-            event.registerEntityRenderer(
-                    KindredEntities.type(species),
+            renderers.registerRenderer(
+                    KindredEntities.holder(species),
                     context -> species.usesPlayerSkin()
                             ? new MiniPlayerRenderer(context, species)
                             : new CompanionRenderer(context, species));
         }
-        event.registerEntityRenderer(KindredEntities.METEOR.get(), MeteorRenderer::new);
-        event.registerEntityRenderer(KindredEntities.SPIRIT_ARROW.get(), SpiritArrowRenderer::new);
+        renderers.registerRenderer(KindredEntities.METEOR, MeteorRenderer::new);
+        renderers.registerRenderer(KindredEntities.SPIRIT_ARROW, SpiritArrowRenderer::new);
+        renderers.register(modEventBus);
     }
 
     @SubscribeEvent

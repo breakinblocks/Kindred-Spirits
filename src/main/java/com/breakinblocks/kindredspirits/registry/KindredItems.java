@@ -12,6 +12,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.BlockItem;
@@ -84,7 +85,8 @@ public final class KindredItems {
                     species,
                     ITEMS.registerItem(
                             species.getSerializedName() + "_spawn_egg",
-                            props -> new SpawnEggItem(props.spawnEgg(KindredEntities.type(species)))));
+                            props -> new SpawnEggItem(props.spawns(KindredEntities.type(species))
+                                    .dispensed(DispenseBehaviorIds.SPAWN_EGG))));
         }
     }
 

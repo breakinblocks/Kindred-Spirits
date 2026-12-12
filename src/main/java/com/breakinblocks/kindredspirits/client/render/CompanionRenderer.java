@@ -97,8 +97,8 @@ public class CompanionRenderer extends GeoEntityRenderer<CompanionEntity, Living
 
         LivingEntityRenderState state = renderPass.renderState();
         float limit = this.species.maxHeadYaw();
-        float yaw = Mth.clamp(state.yRot, -limit, limit) * Mth.DEG_TO_RAD / headBones.size();
-        float pitch = Mth.clamp(state.xRot, -limit, limit) * Mth.DEG_TO_RAD / headBones.size();
+        float yaw = Math.clamp(state.yRot, -limit, limit) * Mth.DEG_TO_RAD / headBones.size();
+        float pitch = Math.clamp(state.xRot, -limit, limit) * Mth.DEG_TO_RAD / headBones.size();
 
         boolean yawOnZ = this.species.headYawAxis() == Direction.Axis.Z;
 

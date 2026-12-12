@@ -1,6 +1,7 @@
 package com.breakinblocks.kindredspirits;
 
 import com.breakinblocks.kindredspirits.client.KindredSpiritsClient;
+import com.breakinblocks.kindredspirits.command.KindredCommands;
 import com.breakinblocks.kindredspirits.companion.CompanionEntity;
 import com.breakinblocks.kindredspirits.companion.CompanionSpecies;
 import com.breakinblocks.kindredspirits.companion.CompanionWorldData;
@@ -41,6 +42,7 @@ public class KindredSpirits {
     public KindredSpirits(IEventBus modEventBus, ModContainer modContainer, Dist dist) {
         modContainer.registerConfig(ModConfig.Type.STARTUP, KindredConfig.STARTUP_SPEC);
 
+        KindredCommands.PERMISSION_CHECKS.register(modEventBus);
         KindredBlocks.BLOCKS.register(modEventBus);
         KindredEntities.ENTITY_TYPES.register(modEventBus);
         KindredItems.ITEMS.register(modEventBus);

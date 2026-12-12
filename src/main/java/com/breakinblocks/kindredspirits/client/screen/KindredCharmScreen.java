@@ -40,6 +40,7 @@ public class KindredCharmScreen extends Screen {
     private static final int PAD = 10;
 
     private static final int CONTENT_Y = 26;
+    private static final int PORTRAIT_ENTITY_ID = -1;
     private static final int PORTRAIT_WIDTH = 104;
     private static final int PORTRAIT_BOTTOM = 192;
     private static final int PORTRAIT_BOTTOM_WITH_SKIN = 174;
@@ -451,41 +452,42 @@ public class KindredCharmScreen extends Screen {
         this.aggressionButton.active = editable;
 
         this.releaseButton.active = bound;
-        this.prestigeButton.visible = bound && this.view.canPrestige();
-        this.prestigeButton.active = this.prestigeButton.visible && editable;
+        this.prestigeButton.setVisible(bound && this.view.canPrestige());
+        this.prestigeButton.active = this.prestigeButton.isVisible() && editable;
 
         this.abilityButton.setMessage(this.abilityLabel());
-        this.abilityButton.visible = present && this.view.resolveActiveAbility().isPresent();
-        this.abilityButton.active = this.abilityButton.visible && this.view.activeCooldownSeconds() <= 0;
+        this.abilityButton.setVisible(
+                present && this.view.resolveActiveAbility().isPresent());
+        this.abilityButton.active = this.abilityButton.isVisible() && this.view.activeCooldownSeconds() <= 0;
 
-        this.unequipButton.visible = bound && !this.view.equipment().isEmpty();
-        this.unequipButton.active = this.unequipButton.visible && editable;
+        this.unequipButton.setVisible(bound && !this.view.equipment().isEmpty());
+        this.unequipButton.active = this.unequipButton.isVisible() && editable;
 
-        this.statsButton.visible = bound;
-        this.abilitiesButton.visible = bound;
-        this.summonButton.visible = true;
-        this.dismissButton.visible = true;
-        this.commandButton.visible = true;
-        this.aggressionButton.visible = true;
-        this.releaseButton.visible = true;
+        this.statsButton.setVisible(bound);
+        this.abilitiesButton.setVisible(bound);
+        this.summonButton.setVisible(true);
+        this.dismissButton.setVisible(true);
+        this.commandButton.setVisible(true);
+        this.aggressionButton.setVisible(true);
+        this.releaseButton.setVisible(true);
         if (this.skinButton != null) {
-            this.skinButton.visible = bound;
+            this.skinButton.setVisible(bound);
             this.skinButton.active = editable;
         }
         if (this.bodyButton != null) {
-            this.bodyButton.visible = bound;
+            this.bodyButton.setVisible(bound);
             this.bodyButton.active = editable;
         }
 
         if (this.popup != null) {
             for (AbstractWidget widget : this.mainWidgets()) {
-                widget.visible = false;
+                widget.setVisible(false);
             }
             this.popup.updateState();
         }
 
         for (TextField field : this.fields()) {
-            field.box.visible = bound && this.popup == null;
+            field.box.setVisible(bound && this.popup == null);
             field.box.setEditable(editable && this.popup == null);
         }
     }
@@ -513,13 +515,15 @@ public class KindredCharmScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         graphics.fill(0, 0, this.width, this.height, COLOUR_BACKDROP);
 
         this.drawPanel(
                 graphics, this.left, this.top, PANEL_WIDTH, this.panelHeight, this.title, this.left + 10, this.top + 9);
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         if (!this.view.bound()) {
             graphics.text(
@@ -569,7 +573,7 @@ public class KindredCharmScreen extends Screen {
         this.renderStats(graphics);
 
         if (this.popup != null) {
-            this.popup.render(graphics, mouseX, mouseY, partialTick);
+            this.popup.render(graphics, mouseX, mouseY);
         }
     }
 
@@ -781,6 +785,7 @@ public class KindredCharmScreen extends Screen {
         this.display = KindredEntities.type(species).create(this.minecraft.level, EntitySpawnReason.LOAD);
 
         if (this.display != null) {
+            this.display.setId(PORTRAIT_ENTITY_ID);
             this.view.name().ifPresent(name -> this.display.setCustomName(Component.literal(name)));
             this.display.showEquipment(this.view.equipment());
             this.display.setDyeId(this.view.dye());
@@ -981,7 +986,7 @@ public class KindredCharmScreen extends Screen {
                     this.contentLeft(), this.contentTop() - this.scroll, this.contentTop(), this.contentBottom());
         }
 
-        private void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        private void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
             KindredCharmScreen screen = KindredCharmScreen.this;
             graphics.fill(0, 0, screen.width, screen.height, COLOUR_POPUP_BACKDROP);
             screen.drawPanel(
@@ -1012,8 +1017,8 @@ public class KindredCharmScreen extends Screen {
             graphics.disableScissor();
 
             for (AbstractWidget widget : this.widgets) {
-                if (widget.visible) {
-                    widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                if (widget.isVisible()) {
+                    widget.extractRenderState(graphics);
                 }
             }
         }
@@ -1211,10 +1216,10 @@ public class KindredCharmScreen extends Screen {
                 int rowY = y + i * ABILITY_ROW_HEIGHT + (ABILITY_ROW_HEIGHT - TOGGLE_HEIGHT) / 2;
                 toggle.setX(buttonX);
                 toggle.setY(rowY);
-                toggle.visible = this.unlocked(this.unlocks.get(i))
+                toggle.setVisible(this.unlocked(this.unlocks.get(i))
                         && rowY >= visibleTop
-                        && rowY + TOGGLE_HEIGHT <= visibleBottom;
-                toggle.active = toggle.visible
+                        && rowY + TOGGLE_HEIGHT <= visibleBottom);
+                toggle.active = toggle.isVisible()
                         && (KindredCharmScreen.this.view.stored() || KindredCharmScreen.this.view.present());
             }
         }

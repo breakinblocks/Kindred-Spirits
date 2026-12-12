@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.CommonColors;
 import net.minecraft.world.item.DyeColor;
 
 final class DyeMaskGeoLayer extends GeoRenderLayer<CompanionEntity, Void, LivingEntityRenderState> {
@@ -41,7 +42,7 @@ final class DyeMaskGeoLayer extends GeoRenderLayer<CompanionEntity, Void, Living
         int light = renderPass.packedLight();
         int overlay = renderPass.packedOverlay();
         int colour = ARGB.multiply(
-                renderPass.renderColor(), ARGB.opaque(DyeColor.byId(dye).getTextureDiffuseColor()));
+                renderPass.renderColor(), ARGB.opaque(CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.byId(dye))));
         collector.order(1).submitCustomGeometry(renderPass.poseStack(), renderType, (pose, buffer) -> {
             PoseStack poseStack = renderPass.poseStack();
             poseStack.pushPose();

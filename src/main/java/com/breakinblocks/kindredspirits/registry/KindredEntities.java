@@ -58,7 +58,11 @@ public final class KindredEntities {
     }
 
     public static EntityType<CompanionEntity> type(CompanionSpecies species) {
-        return BY_SPECIES.get(species).get();
+        return holder(species).get();
+    }
+
+    public static DeferredHolder<EntityType<?>, EntityType<CompanionEntity>> holder(CompanionSpecies species) {
+        return BY_SPECIES.get(species);
     }
 
     private KindredEntities() {}

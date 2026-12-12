@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -37,6 +38,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
@@ -1682,19 +1684,44 @@ public final class KindredGameTests {
         trex.setBabyBody(true);
         h.assertFalse(trex.isBabyBody(), "Only the Mini Player has a baby body");
 
-        var dispatcher = h.getLevel().getServer().getCommands().getDispatcher();
+        var parser = h.getLevel().getServer().getCommands().parseBox();
         var source = h.getLevel().getServer().createCommandSourceStack();
+        var context = ParseContext.of(source);
+        var nonOperator = ParseContext.of(source.withPermission(PermissionSet.NO_PERMISSIONS));
+        var minimePermission = KindredConfig.COMMON.minimePermissionLevel;
+        int savedLevel = minimePermission.get();
+        try {
+            minimePermission.set(2);
+            h.assertTrue(
+                    parser.parse("kindredspirits minime", nonOperator)
+                            .getParseResults()
+                            .getReader()
+                            .canRead(),
+                    "The operator-only minime command must reject a player without permissions");
+            minimePermission.set(0);
+            h.assertFalse(
+                    parser.parse("kindredspirits minime", nonOperator)
+                            .getParseResults()
+                            .getReader()
+                            .canRead(),
+                    "Setting minime permission to zero must allow the same player to use it");
+        } finally {
+            minimePermission.set(savedLevel);
+        }
         for (String command : List.of(
                 "kindredspirits minime baby",
                 "kindredspirits minime Notch baby",
                 "kindredspirits minime Notch \"Tiny Notch\" baby")) {
-            var nodes = dispatcher.parse(command, source).getContext().getNodes();
+            var nodes = parser.parse(command, context)
+                    .getParseResults()
+                    .getContext()
+                    .getNodes();
             h.assertTrue(
                     !nodes.isEmpty() && nodes.getLast().getNode().getName().equals("baby"),
                     "The minime command must take baby after any of its names: " + command);
         }
-        var quoted = dispatcher
-                .parse("kindredspirits minime \"baby\"", source)
+        var quoted = parser.parse("kindredspirits minime \"baby\"", context)
+                .getParseResults()
                 .getContext()
                 .getNodes();
         h.assertTrue(

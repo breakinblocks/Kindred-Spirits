@@ -1,10 +1,12 @@
 package com.breakinblocks.kindredspirits.client;
 
+import com.breakinblocks.kindredspirits.KindredSpirits;
 import com.breakinblocks.kindredspirits.registry.KindredParticles;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 
 /** Native pixel sprites advance over their lifetime; no interpolation between texture frames. */
 public final class KindredParticle extends SingleQuadParticle {
@@ -51,12 +53,14 @@ public final class KindredParticle extends SingleQuadParticle {
         return this.emissive ? 0xF000F0 : super.getLightCoords(partialTick);
     }
 
-    public static void register(RegisterParticleProvidersEvent event) {
+    public static void register(IEventBus modEventBus) {
+        var particles = DependentDeferredRegister.createParticleProviders(KindredSpirits.MOD_ID);
         for (var effect : KindredParticles.effects()) {
-            event.registerSpriteSet(
-                    effect.type().get(),
+            particles.registerSpriteRegistration(
+                    effect.type(),
                     sprites -> (options, level, x, y, z, dx, dy, dz, random) ->
                             new KindredParticle(level, x, y, z, dx, dy, dz, sprites, effect));
         }
+        particles.register(modEventBus);
     }
 }

@@ -1,6 +1,7 @@
 package com.breakinblocks.kindredspirits.block;
 
 import java.util.Locale;
+import net.minecraft.util.CommonColors;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.DyeColor;
 import org.jspecify.annotations.Nullable;
@@ -39,7 +40,7 @@ public enum CushionColor implements StringRepresentable {
     }
 
     public int rgb() {
-        return this.dye == null ? LINEN : this.dye.getTextureDiffuseColor() & 0xFFFFFF;
+        return this.dye == null ? LINEN : CommonColors.TEXTURE_TINT_COLORS.pick(this.dye) & 0xFFFFFF;
     }
 
     public static CushionColor of(DyeColor dye) {

@@ -44,6 +44,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -99,6 +100,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -759,11 +761,16 @@ public class CompanionEntity extends TamableAnimal
                 new SimpleMenuProvider(
                         (id, playerInventory, unused) ->
                                 new KindredStorageMenu(id, playerInventory, storage, rows, accessible, this),
-                        this.getDisplayName()),
-                buffer -> {
-                    buffer.writeVarInt(rows);
-                    buffer.writeVarInt(accessible);
-                    buffer.writeBoolean(this.canBeRiddenBy(player) && !this.isVehicle() && !player.isPassenger());
+                        this.getDisplayName()) {
+                    @Override
+                    public void writeClientSideData(
+                            ServerPlayer viewer, AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+                        buffer.writeVarInt(rows);
+                        buffer.writeVarInt(accessible);
+                        buffer.writeBoolean(CompanionEntity.this.canBeRiddenBy(viewer)
+                                && !CompanionEntity.this.isVehicle()
+                                && !viewer.isPassenger());
+                    }
                 });
     }
 
@@ -2195,13 +2202,9 @@ public class CompanionEntity extends TamableAnimal
                     0.05,
                     0.15,
                     0.08);
-            level.playSound(
-                    null,
-                    ground,
-                    state.getSoundType(level, ground, this).getHitSound(),
-                    SoundSource.NEUTRAL,
-                    0.6f,
-                    0.7f);
+            state.getSounds(level, ground, this)
+                    .hitSound()
+                    .ifPresent(sound -> level.playSound(null, ground, sound.value(), SoundSource.NEUTRAL, 0.6f, 0.7f));
         }
 
         if (--this.digTicks <= 0) {

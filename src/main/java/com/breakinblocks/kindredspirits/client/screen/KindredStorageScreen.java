@@ -3,9 +3,9 @@ package com.breakinblocks.kindredspirits.client.screen;
 import com.breakinblocks.kindredspirits.menu.KindredStorageMenu;
 import com.breakinblocks.kindredspirits.net.KindredNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -52,7 +52,7 @@ public class KindredStorageScreen extends AbstractContainerScreen<KindredStorage
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         Component title = this.title;
         if (this.font.width(title) > this.titleWidth) {
             String ellipsis = "...";
@@ -66,14 +66,14 @@ public class KindredStorageScreen extends AbstractContainerScreen<KindredStorage
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
 
         int x0 = (this.width - this.imageWidth) / 2;
         int y0 = (this.height - this.imageHeight) / 2;
 
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 CONTAINER_BACKGROUND,
                 x0,
                 y0,
@@ -84,7 +84,7 @@ public class KindredStorageScreen extends AbstractContainerScreen<KindredStorage
                 256,
                 256);
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 CONTAINER_BACKGROUND,
                 x0,
                 y0 + this.rows * 18 + 17,

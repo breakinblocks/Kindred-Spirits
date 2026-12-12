@@ -125,7 +125,7 @@ public class KindredStorageMenu extends AbstractContainerMenu {
         private final boolean accessible;
 
         private StorageSlot(Container container, int index, int x, int y, boolean accessible) {
-            super(container, index, x, y);
+            super(container, index, x, y, Section.CONTAINER);
             this.accessible = accessible;
         }
 

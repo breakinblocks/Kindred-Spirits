@@ -25,7 +25,7 @@ public record GuideAssets(PackOutput output) implements DataProvider {
     @SubscribeEvent
     public static void gatherAssets(GatherDataEvent.Client event) {
         if (KindredItems.GUIDE.isPresent()) {
-            event.createProvider(GuideAssets::new);
+            event.addProvider(GuideAssets::new);
         }
     }
 

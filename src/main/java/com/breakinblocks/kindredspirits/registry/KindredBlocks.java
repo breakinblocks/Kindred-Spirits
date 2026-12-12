@@ -4,7 +4,7 @@ import com.breakinblocks.kindredspirits.KindredSpirits;
 import com.breakinblocks.kindredspirits.block.CompanionBedBlock;
 import com.breakinblocks.kindredspirits.block.TrexEggBlock;
 import com.breakinblocks.kindredspirits.block.WispLightBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -23,7 +23,7 @@ public final class KindredBlocks {
                     .instabreak()
                     .noTerrainParticles()
                     .pushReaction(PushReaction.POPPED)
-                    .sound(SoundType.CANDLE)
+                    .sound(BlockSoundSets.CANDLE)
                     .lightLevel(state -> WispLightBlock.LIGHT));
 
     public static final DeferredBlock<TrexEggBlock> TREX_EGG = BLOCKS.registerBlock(
@@ -32,7 +32,7 @@ public final class KindredBlocks {
             props -> props.mapColor(MapColor.COLOR_LIGHT_GRAY)
                     .strength(0.5f)
                     .noOcclusion()
-                    .sound(SoundType.STONE));
+                    .sound(BlockSoundSets.STONE));
 
     public static final DeferredBlock<CompanionBedBlock> COMPANION_BED = BLOCKS.registerBlock(
             "companion_bed",
@@ -41,7 +41,7 @@ public final class KindredBlocks {
                     .strength(0.8f)
                     .noOcclusion()
                     .ignitedByLava()
-                    .sound(SoundType.WOOD));
+                    .sound(BlockSoundSets.WOOD));
 
     private KindredBlocks() {}
 }

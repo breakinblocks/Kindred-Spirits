@@ -131,8 +131,8 @@ public class CompanionAbilitiesScreen extends Screen {
 
             toggle.setX(buttonX);
             toggle.setY(rowY);
-            toggle.visible = this.unlocked(unlock) && rowY >= this.rowsTop && rowY + TOGGLE_HEIGHT <= this.rowsBottom;
-            toggle.active = toggle.visible;
+            toggle.setVisible(this.unlocked(unlock) && rowY >= this.rowsTop && rowY + TOGGLE_HEIGHT <= this.rowsBottom);
+            toggle.active = toggle.isVisible();
             toggle.setMessage(Component.translatable(
                             enabled ? "screen.kindredspirits.ability_on" : "screen.kindredspirits.ability_off")
                     .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.GRAY));
@@ -162,7 +162,9 @@ public class CompanionAbilitiesScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int panelWidth = this.contentWidth + PAD * 2;
         graphics.fill(0, 0, this.width, this.height, COLOUR_BACKDROP);
         graphics.fill(
@@ -170,7 +172,7 @@ public class CompanionAbilitiesScreen extends Screen {
         graphics.fill(this.left, this.top, this.left + panelWidth, this.top + this.panelHeight, COLOUR_PANEL);
         graphics.fill(this.left, this.top, this.left + panelWidth, this.top + 2, COLOUR_ACCENT);
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         int x = this.left + PAD;
         graphics.text(this.font, this.companion.getDisplayName(), x, this.top + TITLE_Y, COLOUR_TITLE);

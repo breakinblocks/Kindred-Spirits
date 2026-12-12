@@ -13,10 +13,9 @@ import com.breakinblocks.kindredspirits.net.KindredNetworking;
 import com.breakinblocks.kindredspirits.registry.KindredAttachments;
 import com.breakinblocks.kindredspirits.registry.KindredAttachments.CompanionBond;
 import com.breakinblocks.kindredspirits.registry.KindredEntities;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.serialization.MapCodec;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -27,20 +26,34 @@ import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 @EventBusSubscriber(modid = KindredSpirits.MOD_ID)
 public final class KindredCommands {
+    public static final DeferredRegister<MapCodec<? extends PermissionCheck>> PERMISSION_CHECKS =
+            DeferredRegister.create(Registries.PERMISSION_CHECK_TYPE, KindredSpirits.MOD_ID);
+
+    static {
+        PERMISSION_CHECKS.register("minime", () -> MinimePermission.CODEC);
+    }
+
+    private static final PermissionCheck GAMEMASTER = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER);
     private static final double SEARCH_RANGE = 32.0;
     private static final int MAX_MINIME_NAME = 32;
     private static final String FALLBACK_SKIN = "MHF_Steve";
@@ -54,64 +67,69 @@ public final class KindredCommands {
                         .then(Commands.literal("smelt").executes(context -> useAbility(context.getSource())))
                         .then(Commands.literal("skin")
                                 .executes(context -> setSkin(context.getSource(), ""))
-                                .then(Commands.argument("player", StringArgumentType.word())
+                                .then(Commands.argument("player", StringArgument.word())
                                         .executes(context -> setSkin(
-                                                context.getSource(), StringArgumentType.getString(context, "player")))))
+                                                context.getSource(), StringArgument.getString(context, "player")))))
                         .then(withBodyChoice(
                                 Commands.literal("minime")
-                                        .requires(KindredCommands::canUseMinime)
+                                        .requires(Commands.hasPermission(MinimePermission.INSTANCE))
                                         .executes(context -> spawnMinime(context.getSource(), "", "", false))
                                         .then(withBodyChoice(
-                                                Commands.argument("mc_name", StringArgumentType.string())
+                                                Commands.argument("mc_name", StringArgument.string())
                                                         .executes(context -> spawnMinime(
                                                                 context.getSource(),
-                                                                StringArgumentType.getString(context, "mc_name"),
+                                                                StringArgument.getString(context, "mc_name"),
                                                                 "",
                                                                 false))
                                                         .then(withBodyChoice(
                                                                 Commands.argument(
-                                                                                "custom_name",
-                                                                                StringArgumentType.string())
+                                                                                "custom_name", StringArgument.string())
                                                                         .executes(context -> spawnMinime(
                                                                                 context.getSource(),
-                                                                                StringArgumentType.getString(
+                                                                                StringArgument.getString(
                                                                                         context, "mc_name"),
-                                                                                StringArgumentType.getString(
+                                                                                StringArgument.getString(
                                                                                         context, "custom_name"),
                                                                                 false)),
-                                                                context -> StringArgumentType.getString(
-                                                                        context, "mc_name"),
-                                                                context -> StringArgumentType.getString(
+                                                                context -> StringArgument.getString(context, "mc_name"),
+                                                                context -> StringArgument.getString(
                                                                         context, "custom_name"))),
-                                                context -> StringArgumentType.getString(context, "mc_name"),
+                                                context -> StringArgument.getString(context, "mc_name"),
                                                 context -> "")),
                                 context -> "",
                                 context -> ""))
                         .then(Commands.literal("xp")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                .requires(Commands.hasPermission(GAMEMASTER))
+                                .then(Commands.argument("amount", IntegerArgument.integer(1))
                                         .executes(context -> grantExperience(
-                                                context.getSource(),
-                                                IntegerArgumentType.getInteger(context, "amount")))))
+                                                context.getSource(), IntegerArgument.getInteger(context, "amount")))))
                         .then(Commands.literal("bond")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                                .then(Commands.argument("points", IntegerArgumentType.integer(1))
+                                .requires(Commands.hasPermission(GAMEMASTER))
+                                .then(Commands.argument("points", IntegerArgument.integer(1))
                                         .executes(context -> grantBond(
-                                                context.getSource(),
-                                                IntegerArgumentType.getInteger(context, "points")))))
+                                                context.getSource(), IntegerArgument.getInteger(context, "points")))))
                         .then(Commands.literal("resetrevive")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(Commands.hasPermission(GAMEMASTER))
                                 .then(Commands.argument("players", EntityArgument.players())
                                         .executes(context -> resetRevive(
                                                 context.getSource(), EntityArgument.getPlayers(context, "players"))))));
     }
 
-    private static boolean canUseMinime(CommandSourceStack source) {
-        int level = KindredConfig.COMMON.minimePermissionLevel.get();
-        PermissionCheck check = level <= 0
-                ? PermissionCheck.AlwaysPass.INSTANCE
-                : new PermissionCheck.Require(new Permission.HasCommandLevel(PermissionLevel.byId(level)));
-        return Commands.<CommandSourceStack>hasPermission(check).test(source);
+    private enum MinimePermission implements PermissionCheck {
+        INSTANCE;
+
+        private static final MapCodec<MinimePermission> CODEC = MapCodec.unit(INSTANCE);
+
+        @Override
+        public boolean check(PermissionSet permissions) {
+            int level = KindredConfig.COMMON.minimePermissionLevel.get();
+            return level == 0 || permissions.hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(level)));
+        }
+
+        @Override
+        public MapCodec<MinimePermission> codec() {
+            return CODEC;
+        }
     }
 
     private static <T extends ArgumentBuilder<CommandSourceStack, T>> T withBodyChoice(
