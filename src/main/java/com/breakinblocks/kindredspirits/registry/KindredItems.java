@@ -5,17 +5,20 @@ import com.breakinblocks.kindredspirits.companion.CompanionLevels.AttributeBonus
 import com.breakinblocks.kindredspirits.companion.CompanionSpecies;
 import com.breakinblocks.kindredspirits.item.KindredCharmItem;
 import com.breakinblocks.kindredspirits.item.KindredEquipmentItem;
+import com.breakinblocks.kindredspirits.item.KindredGuideItem;
 import com.breakinblocks.kindredspirits.item.SpiritBandageItem;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -24,6 +27,11 @@ public final class KindredItems {
 
     public static final DeferredItem<KindredCharmItem> KINDRED_CHARM =
             ITEMS.registerItem("kindred_charm", props -> new KindredCharmItem(props.stacksTo(1)));
+
+    public static final Optional<DeferredItem<KindredGuideItem>> GUIDE =
+            ModList.get().isLoaded("guideme")
+                    ? Optional.of(ITEMS.registerItem("guide", KindredGuideItem::new))
+                    : Optional.empty();
 
     public static final DeferredItem<BlockItem> TREX_EGG =
             ITEMS.registerSimpleBlockItem("trex_egg", KindredBlocks.TREX_EGG);

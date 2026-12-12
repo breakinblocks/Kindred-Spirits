@@ -44,6 +44,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -228,10 +229,13 @@ public final class KindredGameTests {
         var recipes = server.getRecipeManager();
         boolean installed = ModList.get().isLoaded("guideme");
         h.assertTrue(
+                BuiltInRegistries.ITEM.containsKey(guideId) == installed,
+                "The Kindred Spirits guide item must follow GuideME availability");
+        h.assertTrue(
                 recipes.byKey(ResourceKey.create(Registries.RECIPE, guideId)).isPresent() == installed,
                 "The guide recipe must follow GuideME availability");
         h.assertTrue(
-                (server.getAdvancements().get(KindredSpirits.id("recipes/guide")) != null) == installed,
+                (server.getAdvancements().get(KindredSpirits.id("recipes/misc/guide")) != null) == installed,
                 "The guide recipe unlock must follow GuideME availability");
         if (installed) {
             var input = CraftingInput.of(
@@ -244,10 +248,15 @@ public final class KindredGameTests {
             var book = recipe.value().assemble(input);
             h.assertTrue(recipe.id().identifier().equals(guideId), "The four ingredients must craft the guide");
             h.assertTrue(
-                    book.getCount() == 1 && book.is(BuiltInRegistries.ITEM.getValue(Identifier.parse("guideme:guide"))),
-                    "Crafting must yield one GuideME book");
-            var component = BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(Identifier.parse("guideme:guide_id"));
-            h.assertTrue(guideId.equals(book.get(component)), "The book must open the Kindred Spirits guide");
+                    book.getCount() == 1 && book.is(BuiltInRegistries.ITEM.getValue(guideId)),
+                    "Crafting must yield one Kindred Spirits guidebook");
+            var tab = KindredCreativeTabs.KINDRED_TAB.get();
+            tab.buildContents(
+                    new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess()));
+            h.assertTrue(
+                    tab.contains(book)
+                            && tab.getDisplayItems().stream().anyMatch(stack -> ItemStack.matches(stack, book)),
+                    "The crafted guidebook must appear in the Kindred Spirits tab and creative search");
         }
         h.succeed();
     }

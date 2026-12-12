@@ -91,6 +91,7 @@ neoForge {
 
         clientData {
             clientData()
+            gameDirectory = project.file('run-data')
             programArguments.addAll '--mod', mod_id,
                     '--all',
                     '--output', file('src/generated/resources/').getAbsolutePath(),
@@ -123,6 +124,7 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
+    compileOnly "org.appliedenergistics:guideme:${guideme_version}:api"
     localRuntime "org.appliedenergistics:guideme:${guideme_version}"
 
     compileOnly "maven.modrinth:jade:${jade_version}"
