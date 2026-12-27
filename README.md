@@ -15,7 +15,7 @@ animations, stat curve and ability set.
 
 - **GeckoLib** (required) - companion models and animations
 - **GuideME** (optional) - craft the Kindred Spirits guide with one book, carrot, apple, and potato in any arrangement. Use the book or run `/guidemec kindredspirits:guide open` to read it. Hold G over the Kindred Charm or a spirit spawn egg to open its page.
-- **Jade** (optional) - the tooltip integration shows a bonded companion's level, stars and bond level. Jade 26.4.1 fails to start on NeoForge 26.4.0.25-beta.
+- **Jade** (optional) - the tooltip integration shows a bonded companion's level, stars and bond level. Use Jade 26.4.3 or newer.
 - **JEI** (optional) - info pages for Kindred Spirits items
 
 ## Building

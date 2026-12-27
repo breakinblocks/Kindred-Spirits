@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.10
+
+- Updated to Minecraft 26.4. Requires NeoForge 26.4.0.25-beta and GeckoLib 5.6-alpha-1 or newer.
+- Added two skins each for the Nightfox (Ember, Moonlit), T-Rex (Jungle, Magma), Baby Dragon (Crimson, Frost), Quokka (Ash, Caramel) and Gremlin (Patched, Swamp), and a Timber skin for the Direwolf. Pick one with the Skin button in the charm screen.
+
 ## 1.0.9
 
 - Fixed mod interaction edgecase possible dupes
