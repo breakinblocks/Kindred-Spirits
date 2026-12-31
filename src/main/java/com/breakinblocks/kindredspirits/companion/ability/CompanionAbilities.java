@@ -201,8 +201,20 @@ public final class CompanionAbilities {
                 new MobEffectInstance(MobEffects.FIRE_RESISTANCE, NIGHT_WARD_FIRE_RESISTANCE, 0, true, false, true));
     }
 
+    public static final CompanionAbility HEEL_KICK =
+            register(new PassiveAbility(KindredSpirits.id("heel_kick"), List.of()));
+    public static final CompanionAbility DUST_VEIL =
+            register(new PassiveAbility(KindredSpirits.id("dust_veil"), List.of()));
+    public static final CompanionAbility SAND_LISTENER =
+            register(new SimpleAbility(KindredSpirits.id("sand_listener"), 800, DesertScout::listen));
+    public static final CompanionAbility WATER_FINDER =
+            register(new SimpleAbility(KindredSpirits.id("water_finder"), 1200, DesertScout::findWater));
+    public static final CompanionAbility BURIED_GIFT =
+            register(new SimpleAbility(KindredSpirits.id("buried_gift"), 20, DesertScout::gift));
+    public static final CompanionAbility HOMEWARD_BEAT = register(new DesertScout());
+
     private static final Set<CompanionAbility> BASE_BUFFS =
-            Set.of(ALPHA, FORGE_DRAFT, SMILE, TINKER, EAT_THAT, WISPLIGHT, NOT_ANOTHER_HOLE);
+            Set.of(ALPHA, FORGE_DRAFT, SMILE, TINKER, EAT_THAT, WISPLIGHT, NOT_ANOTHER_HOLE, SAND_LISTENER);
 
     public static boolean isBaseBuff(CompanionAbility ability) {
         return BASE_BUFFS.contains(ability);

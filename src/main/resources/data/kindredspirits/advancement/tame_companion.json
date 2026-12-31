@@ -95,6 +95,18 @@
           }
         }
       }
+    },
+    "muaddib": {
+      "trigger": "minecraft:tame_animal",
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "kindredspirits:muaddib"
+          }
+        }
+      }
     }
   },
   "requirements": [
@@ -105,7 +117,8 @@
       "baby_dragon",
       "quokka",
       "gremlin",
-      "direwolf"
+      "direwolf",
+      "muaddib"
     ]
   ]
 }

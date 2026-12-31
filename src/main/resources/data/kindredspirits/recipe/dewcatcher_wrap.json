@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:rabbit_hide",
+    "minecraft:rabbit_hide",
+    "minecraft:string",
+    "minecraft:glass_bottle"
+  ],
+  "result": {
+    "id": "kindredspirits:dewcatcher_wrap"
+  }
+}

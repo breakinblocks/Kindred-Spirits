@@ -6,8 +6,11 @@ import com.breakinblocks.kindredspirits.client.render.MeteorRenderer;
 import com.breakinblocks.kindredspirits.client.render.MiniPlayerRenderer;
 import com.breakinblocks.kindredspirits.client.render.SpiritArrowRenderer;
 import com.breakinblocks.kindredspirits.client.screen.KindredStorageScreen;
+import com.breakinblocks.kindredspirits.client.screen.StarterScreen;
+import com.breakinblocks.kindredspirits.companion.CampBurrow;
 import com.breakinblocks.kindredspirits.companion.CompanionSpecies;
 import com.breakinblocks.kindredspirits.net.KindredNetworking;
+import com.breakinblocks.kindredspirits.registry.KindredAttachments;
 import com.breakinblocks.kindredspirits.registry.KindredBlocks;
 import com.breakinblocks.kindredspirits.registry.KindredEntities;
 import com.breakinblocks.kindredspirits.registry.KindredMenus;
@@ -18,6 +21,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -58,6 +62,17 @@ public final class KindredSpiritsClient {
     }
 
     private static void registerRenderStateModifiers(RegisterRenderStateModifiersEvent event) {
+        event.registerEntityModifier(new TypeToken<EntityRenderer<Entity, EntityRenderState>>() {}, (entity, state) -> {
+            if (entity instanceof Player && entity.hasData(KindredAttachments.BURROW_PHASE_END)) {
+                long end = entity.getData(KindredAttachments.BURROW_PHASE_END);
+                double now = entity.level().getGameTime() + (state.ageInTicks - entity.tickCount);
+                double remaining = (Math.abs(end) - now) / CampBurrow.PHASE_TICKS;
+                if (remaining > 0 && remaining <= 1) {
+                    double depth = end > 0 ? 1 - remaining : remaining;
+                    state.y -= entity.getBbHeight() * depth * depth * (3 - 2 * depth);
+                }
+            }
+        });
         event.registerEntityModifier(
                 new TypeToken<EntityRenderer<Entity, EntityRenderState>>() {}, PackGlowOverlay::outline);
     }
@@ -69,6 +84,7 @@ public final class KindredSpiritsClient {
     private static void registerScreens(IEventBus modEventBus) {
         var screens = DependentDeferredRegister.createMenuScreens(KindredSpirits.MOD_ID);
         screens.registerScreen(KindredMenus.COMPANION_STORAGE, KindredStorageScreen::new);
+        screens.registerScreen(KindredMenus.STARTER, StarterScreen::new);
         screens.register(modEventBus);
     }
 

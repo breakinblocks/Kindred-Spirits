@@ -70,11 +70,8 @@ public class KindredCharmScreen extends Screen {
     private static final int TEXT_HEIGHT = 9;
 
     private static final int COLOUR_BACKDROP = 0xE0101018;
-    private static final int COLOUR_PANEL = 0xFF1B1B26;
     private static final int COLOUR_PORTRAIT = 0xFF10101A;
     private static final int COLOUR_EDGE = 0xFF3C3C58;
-    private static final int COLOUR_ACCENT = 0xFF6FD7E8;
-    private static final int COLOUR_TITLE = 0xFFF2E9C9;
     private static final int COLOUR_LABEL = 0xFF9A9AB4;
     private static final int COLOUR_VALUE = 0xFFE8E8F2;
     private static final int COLOUR_HEALTH = 0xFFE0556A;
@@ -267,19 +264,23 @@ public class KindredCharmScreen extends Screen {
                 Component.translatable("screen.kindredspirits.prestige").withStyle(ChatFormatting.GOLD),
                 () -> this.send(Action.PRESTIGE, 0));
 
-        this.abilityButton = this.addRenderableWidget(Button.builder(
-                        this.abilityLabel(), button -> this.send(Action.USE_ABILITY, 0))
-                .bounds(this.left + PAD, this.top + this.lowerY(ABILITY_BUTTON_Y), PORTRAIT_WIDTH, BUTTON_HEIGHT)
-                .build());
+        this.abilityButton = this.addRenderableWidget(KindredSurface.button(
+                this.left + PAD,
+                this.top + this.lowerY(ABILITY_BUTTON_Y),
+                PORTRAIT_WIDTH,
+                BUTTON_HEIGHT,
+                this.abilityLabel(),
+                button -> this.send(Action.USE_ABILITY, 0),
+                false));
 
-        this.unequipButton =
-                this.addRenderableWidget(Button.builder(Component.literal("x"), button -> this.send(Action.UNEQUIP, 0))
-                        .bounds(
-                                this.left + PAD + PORTRAIT_WIDTH - UNEQUIP_WIDTH,
-                                this.top + this.lowerY(EQUIPMENT_Y),
-                                UNEQUIP_WIDTH,
-                                EQUIPMENT_ICON)
-                        .build());
+        this.unequipButton = this.addRenderableWidget(KindredSurface.button(
+                this.left + PAD + PORTRAIT_WIDTH - UNEQUIP_WIDTH,
+                this.top + this.lowerY(EQUIPMENT_Y),
+                UNEQUIP_WIDTH,
+                EQUIPMENT_ICON,
+                Component.literal("x"),
+                button -> this.send(Action.UNEQUIP, 0),
+                false));
         this.unequipButton.setTooltip(Tooltip.create(Component.translatable("screen.kindredspirits.unequip")));
 
         EditBox nameBox = new EditBox(
@@ -300,14 +301,14 @@ public class KindredCharmScreen extends Screen {
         int skinWidth = PORTRAIT_WIDTH;
         if (this.skinRow && this.view.hasBabyBody()) {
             skinWidth -= BODY_BUTTON_WIDTH + 2;
-            this.bodyButton = this.addRenderableWidget(Button.builder(
-                            this.bodyLabel(), button -> this.send(Action.SET_BABY_BODY, this.view.babyBody() ? 0 : 1))
-                    .bounds(
-                            this.left + PAD + PORTRAIT_WIDTH - BODY_BUTTON_WIDTH,
-                            this.top + this.lowerY(SKIN_BOX_Y),
-                            BODY_BUTTON_WIDTH,
-                            NAME_BOX_HEIGHT)
-                    .build());
+            this.bodyButton = this.addRenderableWidget(KindredSurface.button(
+                    this.left + PAD + PORTRAIT_WIDTH - BODY_BUTTON_WIDTH,
+                    this.top + this.lowerY(SKIN_BOX_Y),
+                    BODY_BUTTON_WIDTH,
+                    NAME_BOX_HEIGHT,
+                    this.bodyLabel(),
+                    button -> this.send(Action.SET_BABY_BODY, this.view.babyBody() ? 0 : 1),
+                    false));
             this.bodyButton.setTooltip(Tooltip.create(Component.translatable("screen.kindredspirits.body_tooltip")));
         }
         if (this.skinRow && this.view.usesPlayerSkin()) {
@@ -324,26 +325,33 @@ public class KindredCharmScreen extends Screen {
             skinBox.setValue(this.view.skin());
             this.skinField = new TextField(Action.SET_SKIN, this.addRenderableWidget(skinBox));
         } else if (this.skinRow) {
-            this.skinButton = this.addRenderableWidget(Button.builder(this.skinLabel(), button -> this.cycleSkin())
-                    .bounds(this.left + PAD, this.top + this.lowerY(SKIN_BOX_Y), skinWidth, NAME_BOX_HEIGHT)
-                    .build());
+            this.skinButton = this.addRenderableWidget(KindredSurface.button(
+                    this.left + PAD,
+                    this.top + this.lowerY(SKIN_BOX_Y),
+                    skinWidth,
+                    NAME_BOX_HEIGHT,
+                    this.skinLabel(),
+                    button -> this.cycleSkin(),
+                    false));
         }
 
         int halfWidth = COLUMN_WIDTH / 2 - 2;
-        this.statsButton = this.addRenderableWidget(Button.builder(
-                        Component.translatable("screen.kindredspirits.stats"),
-                        button -> this.openPopup(new StatsPopup()))
-                .bounds(buttonX, y + this.buttonSpacing() * 6, halfWidth, this.buttonHeight())
-                .build());
-        this.abilitiesButton = this.addRenderableWidget(Button.builder(
-                        Component.translatable("screen.kindredspirits.abilities"),
-                        button -> this.openPopup(new AbilitiesPopup()))
-                .bounds(
-                        buttonX + COLUMN_WIDTH - halfWidth,
-                        y + this.buttonSpacing() * 6,
-                        halfWidth,
-                        this.buttonHeight())
-                .build());
+        this.statsButton = this.addRenderableWidget(KindredSurface.button(
+                buttonX,
+                y + this.buttonSpacing() * 6,
+                halfWidth,
+                this.buttonHeight(),
+                Component.translatable("screen.kindredspirits.stats"),
+                button -> this.openPopup(new StatsPopup()),
+                false));
+        this.abilitiesButton = this.addRenderableWidget(KindredSurface.button(
+                buttonX + COLUMN_WIDTH - halfWidth,
+                y + this.buttonSpacing() * 6,
+                halfWidth,
+                this.buttonHeight(),
+                Component.translatable("screen.kindredspirits.abilities"),
+                button -> this.openPopup(new AbilitiesPopup()),
+                false));
 
         if (this.popup != null) {
             this.popup.open();
@@ -353,13 +361,14 @@ public class KindredCharmScreen extends Screen {
     }
 
     private Button columnButton(int row, Component label, Runnable onPress) {
-        return this.addRenderableWidget(Button.builder(label, button -> onPress.run())
-                .bounds(
-                        this.left + COLUMN_X,
-                        this.top + this.buttonStart() + this.buttonSpacing() * row,
-                        COLUMN_WIDTH,
-                        this.buttonHeight())
-                .build());
+        return this.addRenderableWidget(KindredSurface.button(
+                this.left + COLUMN_X,
+                this.top + this.buttonStart() + this.buttonSpacing() * row,
+                COLUMN_WIDTH,
+                this.buttonHeight(),
+                label,
+                b -> onPress.run(),
+                false));
     }
 
     private void drawPanel(
@@ -371,10 +380,17 @@ public class KindredCharmScreen extends Screen {
             Component title,
             int titleX,
             int titleY) {
-        graphics.fill(left - 1, top - 1, left + width + 1, top + height + 1, COLOUR_EDGE);
-        graphics.fill(left, top, left + width, top + height, COLOUR_PANEL);
-        graphics.fill(left, top, left + width, top + 2, COLOUR_ACCENT);
-        graphics.text(this.font, title, titleX, titleY, COLOUR_TITLE);
+        KindredSurface.panel(
+                graphics,
+                left - 1,
+                top - 1,
+                left + width + 1,
+                top + height + 1,
+                KindredSurface.LINE,
+                KindredSurface.INK,
+                KindredSurface.RADIUS + 2,
+                true);
+        graphics.text(this.font, title, titleX, titleY, KindredSurface.ACCENT);
     }
 
     private void openPopup(Popup popup) {
@@ -583,8 +599,16 @@ public class KindredCharmScreen extends Screen {
         int x1 = x0 + PORTRAIT_WIDTH;
         int y1 = this.top + this.portraitBottom();
 
-        graphics.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, COLOUR_EDGE);
-        graphics.fill(x0, y0, x1, y1, COLOUR_PORTRAIT);
+        KindredSurface.panel(
+                graphics,
+                x0 - 1,
+                y0 - 1,
+                x1 + 1,
+                y1 + 1,
+                KindredSurface.LINE,
+                KindredSurface.STAGE,
+                KindredSurface.RADIUS,
+                false);
 
         CompanionEntity entity = this.displayEntity();
         if (entity != null) {
@@ -933,13 +957,14 @@ public class KindredCharmScreen extends Screen {
             this.top = (screen.height - this.height) / 2;
             this.scroll = 0;
 
-            this.closeButton = this.add(Button.builder(Component.literal("x"), button -> screen.closePopup())
-                    .bounds(
-                            this.left + this.width - POPUP_PAD - POPUP_CLOSE_SIZE + 4,
-                            this.top + 4,
-                            POPUP_CLOSE_SIZE,
-                            POPUP_CLOSE_SIZE)
-                    .build());
+            this.closeButton = this.add(KindredSurface.button(
+                    this.left + this.width - POPUP_PAD - POPUP_CLOSE_SIZE + 4,
+                    this.top + 4,
+                    POPUP_CLOSE_SIZE,
+                    POPUP_CLOSE_SIZE,
+                    Component.literal("x"),
+                    button -> screen.closePopup(),
+                    false));
             this.buildWidgets();
             this.layout();
         }
@@ -1183,12 +1208,15 @@ public class KindredCharmScreen extends Screen {
             this.toggles.clear();
             for (Unlock unlock : this.unlocks) {
                 String id = unlock.ability().id().getPath();
-                this.toggles.add(this.add(Button.builder(
-                                Component.empty(),
-                                button -> ClientPacketDistributor.sendToServer(
-                                        new CharmActionPayload(Action.TOGGLE_ABILITY, 0, id)))
-                        .bounds(0, 0, TOGGLE_WIDTH, TOGGLE_HEIGHT)
-                        .build()));
+                this.toggles.add(this.add(KindredSurface.button(
+                        0,
+                        0,
+                        TOGGLE_WIDTH,
+                        TOGGLE_HEIGHT,
+                        Component.empty(),
+                        button -> ClientPacketDistributor.sendToServer(
+                                new CharmActionPayload(Action.TOGGLE_ABILITY, 0, id)),
+                        false)));
             }
             this.updateState();
         }

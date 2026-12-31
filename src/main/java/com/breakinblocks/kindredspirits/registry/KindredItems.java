@@ -3,6 +3,7 @@ package com.breakinblocks.kindredspirits.registry;
 import com.breakinblocks.kindredspirits.KindredSpirits;
 import com.breakinblocks.kindredspirits.companion.CompanionLevels.AttributeBonus;
 import com.breakinblocks.kindredspirits.companion.CompanionSpecies;
+import com.breakinblocks.kindredspirits.item.DewcatcherWrap;
 import com.breakinblocks.kindredspirits.item.KindredCharmItem;
 import com.breakinblocks.kindredspirits.item.KindredEquipmentItem;
 import com.breakinblocks.kindredspirits.item.KindredGuideItem;
@@ -12,7 +13,10 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.dispenser.DispenseBehaviorIds;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.Unit;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.BlockItem;
@@ -20,10 +24,17 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class KindredItems {
+    public static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, KindredSpirits.MOD_ID);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> STARTER_CHARM =
+            COMPONENTS.registerComponentType(
+                    "starter_charm", builder -> builder.persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
+
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(KindredSpirits.MOD_ID);
 
     public static final DeferredItem<KindredCharmItem> KINDRED_CHARM =
@@ -73,8 +84,11 @@ public final class KindredItems {
 
     public static final DeferredItem<KindredEquipmentItem> QUOKKA_SNACK = equipment("quokka_snack", List.of());
 
+    public static final DeferredItem<KindredEquipmentItem> DEWCATCHER_WRAP = ITEMS.registerItem(
+            "dewcatcher_wrap", props -> new DewcatcherWrap(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
+
     private static final List<DeferredItem<KindredEquipmentItem>> EQUIPMENT =
-            List.of(BOXING_GLOVES, DRAGON_TABLET, RUNNING_SHOES, BATTERY, QUOKKA_SNACK);
+            List.of(BOXING_GLOVES, DRAGON_TABLET, RUNNING_SHOES, BATTERY, QUOKKA_SNACK, DEWCATCHER_WRAP);
 
     private static final Map<CompanionSpecies, DeferredItem<SpawnEggItem>> SPAWN_EGGS =
             new EnumMap<>(CompanionSpecies.class);
