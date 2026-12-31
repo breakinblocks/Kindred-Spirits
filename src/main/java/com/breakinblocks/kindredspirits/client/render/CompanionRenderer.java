@@ -23,6 +23,7 @@ public class CompanionRenderer extends GeoEntityRenderer<CompanionEntity> {
     public CompanionRenderer(EntityRendererProvider.Context context, CompanionSpecies species) {
         this(context, species, modelFor(species));
         this.addRenderLayer(new DyeMaskGeoLayer(this));
+        if (species == CompanionSpecies.MUADDIB) this.addRenderLayer(new DewcatcherLayer(this));
         if (species.hasGlowMask()) this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 

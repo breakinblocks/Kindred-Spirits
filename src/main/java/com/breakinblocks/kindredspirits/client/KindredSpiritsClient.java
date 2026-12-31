@@ -6,8 +6,11 @@ import com.breakinblocks.kindredspirits.client.render.MeteorRenderer;
 import com.breakinblocks.kindredspirits.client.render.MiniPlayerRenderer;
 import com.breakinblocks.kindredspirits.client.render.SpiritArrowRenderer;
 import com.breakinblocks.kindredspirits.client.screen.KindredStorageScreen;
+import com.breakinblocks.kindredspirits.client.screen.StarterScreen;
+import com.breakinblocks.kindredspirits.companion.CampBurrow;
 import com.breakinblocks.kindredspirits.companion.CompanionSpecies;
 import com.breakinblocks.kindredspirits.net.KindredNetworking;
+import com.breakinblocks.kindredspirits.registry.KindredAttachments;
 import com.breakinblocks.kindredspirits.registry.KindredBlocks;
 import com.breakinblocks.kindredspirits.registry.KindredEntities;
 import com.breakinblocks.kindredspirits.registry.KindredMenus;
@@ -23,13 +26,16 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = KindredSpirits.MOD_ID, value = Dist.CLIENT)
 public final class KindredSpiritsClient {
 
     public static void init(IEventBus modEventBus) {
+        NeoForge.EVENT_BUS.addListener(KindredSpiritsClient::renderBurrowingPlayer);
         modEventBus.addListener(KindredSpiritsClient::clientSetup);
         modEventBus.addListener(KindredSpiritsClient::registerRenderers);
         modEventBus.addListener(KindredKeyMappings::register);
@@ -48,12 +54,25 @@ public final class KindredSpiritsClient {
         event.register(CushionTint::item, KindredBlocks.COMPANION_BED.get());
     }
 
+    private static void renderBurrowingPlayer(RenderPlayerEvent.Pre event) {
+        var player = event.getEntity();
+        if (!player.hasData(KindredAttachments.BURROW_PHASE_END)) return;
+        long end = player.getData(KindredAttachments.BURROW_PHASE_END);
+        double remaining =
+                (Math.abs(end) - player.level().getGameTime() - event.getPartialTick()) / CampBurrow.PHASE_TICKS;
+        if (remaining > 0 && remaining <= 1) {
+            double depth = end > 0 ? 1 - remaining : remaining;
+            event.getPoseStack().translate(0, -player.getBbHeight() * depth * depth * (3 - 2 * depth), 0);
+        }
+    }
+
     private static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> KindredSpirits.LOGGER.debug("Kindred Spirits client setup complete"));
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(KindredMenus.COMPANION_STORAGE.get(), KindredStorageScreen::new);
+        event.register(KindredMenus.STARTER.get(), StarterScreen::new);
     }
 
     private static void registerReloadListeners(RegisterClientReloadListenersEvent event) {

@@ -108,12 +108,14 @@ public class CompanionAbilitiesScreen extends Screen {
         this.toggles.clear();
         for (Unlock unlock : this.unlocks) {
             String id = unlock.ability().id().getPath();
-            this.toggles.add(this.addRenderableWidget(Button.builder(
-                            Component.empty(),
-                            button -> PacketDistributor.sendToServer(
-                                    new ToggleAbilityPayload(this.companion.getId(), id)))
-                    .bounds(0, 0, TOGGLE_WIDTH, TOGGLE_HEIGHT)
-                    .build()));
+            this.toggles.add(this.addRenderableWidget(KindredSurface.button(
+                    0,
+                    0,
+                    TOGGLE_WIDTH,
+                    TOGGLE_HEIGHT,
+                    Component.empty(),
+                    button -> PacketDistributor.sendToServer(new ToggleAbilityPayload(this.companion.getId(), id)),
+                    false)));
         }
         this.updateToggles();
     }

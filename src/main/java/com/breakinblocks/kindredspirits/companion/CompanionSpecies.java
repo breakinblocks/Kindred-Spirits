@@ -239,7 +239,41 @@ public enum CompanionSpecies implements StringRepresentable {
             List.of(
                     Unlock.level(1, CompanionAbilities.NOT_ANOTHER_HOLE),
                     Unlock.bond(5, CompanionAbilities.BEST_FRIEND),
-                    Unlock.level(30, CompanionAbilities.LEADER_OF_THE_PACK)));
+                    Unlock.level(30, CompanionAbilities.LEADER_OF_THE_PACK))),
+    MUADDIB(
+            "muaddib",
+            new Size(0.45f, 0.85f, 0.85f, 0.0f),
+            new Stats(24.0, 0.36, 3.0, 2.0, 0.0, 0.5),
+            CombatStyle.MELEE,
+            false,
+            Set.of(
+                    CompanionAnimations.IDLE,
+                    CompanionAnimations.WALK,
+                    CompanionAnimations.RUN,
+                    CompanionAnimations.FLY,
+                    CompanionAnimations.SIT,
+                    CompanionAnimations.SIT_STILL,
+                    CompanionAnimations.ATTACK,
+                    CompanionAnimations.SPECIAL_ATTACK,
+                    CompanionAnimations.SHOOT,
+                    CompanionAnimations.JUMP_ATTACK,
+                    CompanionAnimations.DIG,
+                    CompanionAnimations.HURT,
+                    CompanionAnimations.DEATH,
+                    CompanionAnimations.SPAWN,
+                    CompanionAnimations.INTERACT,
+                    CompanionAnimations.DANCE,
+                    CompanionAnimations.BURROW_IN,
+                    CompanionAnimations.EMERGE,
+                    CompanionAnimations.SIT_RARE),
+            QUOKKA.sounds(),
+            List.of(
+                    Unlock.level(1, CompanionAbilities.HEEL_KICK),
+                    Unlock.level(1, CompanionAbilities.SAND_LISTENER),
+                    Unlock.bond(5, CompanionAbilities.DUST_VEIL),
+                    Unlock.level(10, CompanionAbilities.BURIED_GIFT),
+                    Unlock.level(15, CompanionAbilities.WATER_FINDER),
+                    Unlock.level(30, CompanionAbilities.HOMEWARD_BEAT)));
 
     public static final double DEFAULT_FOLLOW_RANGE = 24.0;
     private static final Vec3 TREX_SEAT = new Vec3(0.0, 1.25, 0.45);
@@ -358,7 +392,7 @@ public enum CompanionSpecies implements StringRepresentable {
     }
 
     public boolean hasGlowMask() {
-        return this != QUOKKA && this != DIREWOLF;
+        return this != QUOKKA && this != DIREWOLF && this != MUADDIB;
     }
 
     public boolean carriesWeapons() {
@@ -379,7 +413,7 @@ public enum CompanionSpecies implements StringRepresentable {
 
     public int storageRows() {
         return switch (this) {
-            case NIGHTFOX, BABY_DRAGON, GREMLIN -> 1;
+            case NIGHTFOX, BABY_DRAGON, GREMLIN, MUADDIB -> 1;
             case TREX, MINI_PLAYER, DIREWOLF -> 2;
             case QUOKKA -> 3;
         };
@@ -402,7 +436,7 @@ public enum CompanionSpecies implements StringRepresentable {
         if (this.headBones == null) {
             this.headBones = switch (this) {
                 case TREX -> List.of("neck_upper", "head_main");
-                case MINI_PLAYER, BABY_DRAGON, GREMLIN, QUOKKA, DIREWOLF -> List.of("head");
+                case MINI_PLAYER, BABY_DRAGON, GREMLIN, QUOKKA, DIREWOLF, MUADDIB -> List.of("head");
                 case NIGHTFOX -> List.of();
             };
         }

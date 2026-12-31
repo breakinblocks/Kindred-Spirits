@@ -7,6 +7,7 @@ import com.breakinblocks.kindredspirits.item.KindredCharmItem;
 import com.breakinblocks.kindredspirits.net.CharmView;
 import com.breakinblocks.kindredspirits.registry.KindredAttachments;
 import com.breakinblocks.kindredspirits.registry.KindredAttachments.CompanionBond;
+import com.breakinblocks.kindredspirits.registry.KindredItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -23,6 +24,12 @@ public final class KindredCharmTooltip {
             return;
         }
 
+        if (event.getItemStack().has(KindredItems.STARTER_CHARM.get())) {
+            event.getToolTip()
+                    .add(Component.translatable("tooltip.kindredspirits.starter_charm")
+                            .withStyle(ChatFormatting.GOLD));
+            return;
+        }
         CompanionBond bond = KindredAttachments.bond(event.getEntity());
 
         if (!bond.isBound()) {

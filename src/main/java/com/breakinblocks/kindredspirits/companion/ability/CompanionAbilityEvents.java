@@ -72,6 +72,17 @@ public final class CompanionAbilityEvents {
     }
 
     @SubscribeEvent
+    public static void onScoutOwnerHurt(LivingDamageEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer owner
+                && event.getNewDamage() > 0
+                && event.getSource().getEntity() instanceof LivingEntity attacker
+                && CompanionEntity.isHostile(attacker)
+                && CompanionAbilities.enabled()) {
+            CompanionEntity.withAbility(owner, 12, CompanionAbilities.DUST_VEIL).ifPresent(DesertScout::veil);
+        }
+    }
+
+    @SubscribeEvent
     public static void onCompanionDamage(LivingDamageEvent.Post event) {
         if (!(event.getSource().getEntity() instanceof CompanionEntity companion)
                 || !companion.hasAbility(CompanionAbilities.DRAGONFIRE)

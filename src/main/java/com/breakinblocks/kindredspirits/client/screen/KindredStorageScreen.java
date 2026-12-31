@@ -3,7 +3,6 @@ package com.breakinblocks.kindredspirits.client.screen;
 import com.breakinblocks.kindredspirits.menu.KindredStorageMenu;
 import com.breakinblocks.kindredspirits.net.KindredNetworking;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -40,14 +39,14 @@ public class KindredStorageScreen extends AbstractContainerScreen<KindredStorage
             Component label = Component.translatable("screen.kindredspirits.mount");
             int width = this.font.width(label) + MOUNT_BUTTON_PADDING;
             this.titleWidth = this.imageWidth - MOUNT_BUTTON_RIGHT - width - MOUNT_BUTTON_PADDING - this.titleLabelX;
-            this.addRenderableWidget(Button.builder(
-                            label, button -> PacketDistributor.sendToServer(KindredNetworking.MountPayload.INSTANCE))
-                    .bounds(
-                            this.leftPos + this.imageWidth - MOUNT_BUTTON_RIGHT - width,
-                            this.topPos + MOUNT_BUTTON_TOP,
-                            width,
-                            MOUNT_BUTTON_HEIGHT)
-                    .build());
+            this.addRenderableWidget(KindredSurface.button(
+                    this.leftPos + this.imageWidth - MOUNT_BUTTON_RIGHT - width,
+                    this.topPos + MOUNT_BUTTON_TOP,
+                    width,
+                    MOUNT_BUTTON_HEIGHT,
+                    label,
+                    button -> PacketDistributor.sendToServer(KindredNetworking.MountPayload.INSTANCE),
+                    false));
         }
     }
 

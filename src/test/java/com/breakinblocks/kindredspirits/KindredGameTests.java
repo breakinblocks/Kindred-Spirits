@@ -9,7 +9,9 @@ import com.breakinblocks.kindredspirits.companion.ability.CompanionAbilities;
 import com.breakinblocks.kindredspirits.companion.ability.HelpingHandGuard;
 import com.breakinblocks.kindredspirits.companion.ability.OreCrushing;
 import com.breakinblocks.kindredspirits.config.KindredConfig;
+import com.breakinblocks.kindredspirits.item.DewcatcherWrap;
 import com.breakinblocks.kindredspirits.item.KindredCharmItem;
+import com.breakinblocks.kindredspirits.menu.StarterMenu;
 import com.breakinblocks.kindredspirits.net.KindredNetworking.CharmActionPayload.Action;
 import com.breakinblocks.kindredspirits.registry.*;
 import com.breakinblocks.kindredspirits.registry.KindredAttachments.CompanionBond;
@@ -26,6 +28,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
@@ -37,6 +40,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -47,6 +51,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -58,6 +63,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /** Server integration regressions. These classes and fixtures are excluded from the release jar. */
@@ -66,6 +72,11 @@ public final class KindredGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
 
     static {
+        TESTS.put("starter_charm_selects_once", KindredGameTests::starterCharm);
+        TESTS.put("starter_charm_first_join_disabled", KindredGameTests::noStarterCharm);
+        TESTS.put("camp_burrow_moves_both_after_digging", KindredGameTests::campBurrow);
+        TESTS.put("scout_gift_once_per_owner_and_day", KindredGameTests::scoutGift);
+        TESTS.put("dew_wrap_keeps_ten_charges", KindredGameTests::wrapCharges);
         TESTS.put("custom_sounds_resolve_and_serialize", KindredGameTests::soundPackets);
         TESTS.put("particle_types_round_trip", KindredGameTests::particleCodecs);
         TESTS.put("dragon_cloud_uses_custom_visual_particles", KindredGameTests::dragonParticles);
@@ -83,6 +94,7 @@ public final class KindredGameTests {
         TESTS.put("quokka_decoy_cannot_tame_and_expires", KindredGameTests::quokkaDecoy);
         TESTS.put("quokka_hurt_throws_once_and_flees", KindredGameTests::quokkaFlee);
         TESTS.put("quokka_jungle_spawns_and_gear", KindredGameTests::quokkaSpawns);
+        TESTS.put("muaddib_hears_playing_jukebox", KindredGameTests::jukeboxDance);
         TESTS.put("direwolf_golden_bone_transforms_wolves", KindredGameTests::direwolfTransform);
         TESTS.put("direwolf_digs_up_ground_loot", KindredGameTests::direwolfDig);
         TESTS.put("direwolf_wolf_armour_and_best_friend", KindredGameTests::direwolfArmour);
@@ -272,7 +284,7 @@ public final class KindredGameTests {
         pet.addExperience(Integer.MAX_VALUE / 2);
         h.assertTrue(
                 done.test("level_10") && done.test("level_max"),
-                "Levelling to the cap must grant both level advancements");
+                "Leveling to the cap must grant both level advancements");
         h.assertTrue(pet.prestige() && done.test("prestige"), "Prestiging must grant Rising Star");
         h.assertTrue(done.test("stars_max") == (CompanionLevels.maxStars() <= 1), "Superstar needs every star");
         pet.addBondPoints(Integer.MAX_VALUE / 2);
@@ -283,7 +295,7 @@ public final class KindredGameTests {
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         player.setItemInHand(hand, new ItemStack(Items.RED_DYE));
         pet.mobInteract(player, hand);
-        h.assertTrue(done.test("dye"), "Dyeing must grant True Colours");
+        h.assertTrue(done.test("dye"), "Dyeing must grant True Colors");
         player.setItemInHand(hand, new ItemStack(Items.WOLF_ARMOR));
         pet.mobInteract(player, hand);
         h.assertTrue(done.test("equip"), "Equipping must grant Dressed for Success");
@@ -487,7 +499,7 @@ public final class KindredGameTests {
                                     Vec3.atCenterOf(bed), Direction.UP, bed, false));
             h.assertTrue(
                     h.getLevel().getBlockState(bed).getValue(CompanionBedBlock.COLOR) == CushionColor.RED,
-                    "Dye must recolour the cushion");
+                    "Dye must recolor the cushion");
 
             h.assertTrue(CompanionBedGoal.wantsBed(hurt), "A hurt following companion must want a bed");
             h.assertTrue(
@@ -1185,7 +1197,7 @@ public final class KindredGameTests {
         owner.setItemInHand(hand, new ItemStack(Items.RED_DYE));
         trex.mobInteract(owner, hand);
         int red = net.minecraft.world.item.DyeColor.RED.getId();
-        h.assertTrue(trex.getDyeId() == red, "Dye recolours an owned companion");
+        h.assertTrue(trex.getDyeId() == red, "Dye recolors an owned companion");
         CompanionSnapshot snapshot = CompanionSnapshot.of(trex);
         h.assertTrue(snapshot.dye() == red, "The resting snapshot keeps the dye");
         var ops = h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
@@ -1688,14 +1700,14 @@ public final class KindredGameTests {
         h.assertTrue(
                 tamed.isOwnedBy(owner) && "Fenrir".equals(tamed.getCustomName().getString()),
                 "A tamed wolf comes out tamed and keeps its name");
-        h.assertTrue(tamed.hasEquipment(Items.WOLF_ARMOR), "A tamed wolf's armour carries over as equipment");
+        h.assertTrue(tamed.hasEquipment(Items.WOLF_ARMOR), "A tamed wolf's armor carries over as equipment");
         h.assertTrue(direwolves.stream().anyMatch(pet -> !pet.isTame()), "A wild wolf comes out wild");
         h.assertTrue(
                 new ItemStack(KindredItems.GOLDEN_BONE.get()).is(CompanionSpecies.DIREWOLF.tamingTag()),
                 "Golden Bone must resolve as the Direwolf taming item");
         h.assertTrue(
                 new ItemStack(Items.WOLF_ARMOR).is(CompanionSpecies.DIREWOLF.equipmentTag()),
-                "Wolf armour must resolve as Direwolf equipment");
+                "Wolf armor must resolve as Direwolf equipment");
         h.getLevel().getServer().getPlayerList().remove(stranger);
         finish(h, owner);
     }
@@ -1748,23 +1760,210 @@ public final class KindredGameTests {
         CompanionEntity pet = pet(h, CompanionSpecies.DIREWOLF, owner, true);
         pet.setBondPoints(CompanionBondMath.pointsAtLevelStart(5));
         pet.setEquipment(new ItemStack(Items.WOLF_ARMOR));
-        h.assertTrue(
-                pet.getItemBySlot(EquipmentSlot.BODY).is(Items.WOLF_ARMOR), "Wolf armour is worn in the body slot");
+        h.assertTrue(pet.getItemBySlot(EquipmentSlot.BODY).is(Items.WOLF_ARMOR), "Wolf armor is worn in the body slot");
         h.runAfterDelay(2, () -> {
             h.assertTrue(
                     Math.abs(pet.getAttributeValue(Attributes.ARMOR) - (CompanionSpecies.DIREWOLF.armour() + 11))
                             < 0.001,
-                    "Vanilla must apply the wolf armour's 11 armour through the body slot");
+                    "Vanilla must apply the wolf armor's 11 armor through the body slot");
             CompanionStats stored = CompanionStats.of(pet.species(), CompanionSnapshot.of(pet));
             h.assertTrue(
                     Math.abs(stored.modified().get(2) - pet.getAttributeValue(Attributes.ARMOR)) < 0.001,
-                    "Resting stats must include wolf armour");
+                    "Resting stats must include wolf armor");
             h.assertTrue(pet.hasAbility(CompanionAbilities.BEST_FRIEND), "Best Friend unlocks at bond five");
             var victim = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 1, 4));
             var event = new net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent(victim, owner, 10);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
             h.assertTrue(event.getDroppedExperience() == 15, "Best Friend adds half again to experience drops");
             finish(h, owner);
+        });
+    }
+
+    private static void starterCharm(GameTestHelper h) {
+        var owner = player(h);
+        var charm = owner.getMainHandItem();
+        var marker = KindredItems.STARTER_CHARM.get();
+        h.assertTrue(charm.is(KindredItems.KINDRED_CHARM) && charm.has(marker), "A new player receives a marked charm");
+        h.assertFalse(KindredItems.KINDRED_CHARM.toStack().has(marker), "A normal charm has no starter marker");
+        for (var pos : BlockPos.betweenClosed(new BlockPos(0, 0, 0), new BlockPos(5, 0, 5)))
+            h.setBlock(pos, Blocks.STONE);
+        KindredItems.KINDRED_CHARM.get().use(owner.level(), owner, InteractionHand.MAIN_HAND);
+        var menu = (StarterMenu) owner.containerMenu;
+        h.assertTrue(
+                menu.choices().size() == 6
+                        && !menu.choices().contains(CompanionSpecies.TREX)
+                        && !menu.choices().contains(CompanionSpecies.BABY_DRAGON),
+                "The default pack offers six starters");
+        for (var species : menu.choices()) {
+            var stats = menu.stats(species);
+            var attributes = CompanionEntity.createCompanionAttributes(species).build();
+            h.assertTrue(
+                    stats.health() == attributes.getBaseValue(Attributes.MAX_HEALTH)
+                            && stats.attack() == attributes.getBaseValue(Attributes.ATTACK_DAMAGE)
+                            && stats.armour() == attributes.getBaseValue(Attributes.ARMOR)
+                            && stats.speed() == attributes.getBaseValue(Attributes.MOVEMENT_SPEED),
+                    "Starter stats must match the server's base attributes for " + species.getSerializedName());
+        }
+        h.assertFalse(menu.clickMenuButton(owner, -1), "A choice outside the roster cannot spawn a companion");
+        owner.closeContainer();
+        h.assertTrue(
+                charm.has(marker) && !menu.clickMenuButton(owner, 0),
+                "A closed picker preserves the charm and rejects stale selections");
+        KindredItems.KINDRED_CHARM.get().use(owner.level(), owner, InteractionHand.MAIN_HAND);
+        var reopened = (StarterMenu) owner.containerMenu;
+        int choice = reopened.choices().indexOf(CompanionSpecies.MUADDIB);
+        h.assertTrue(reopened.clickMenuButton(owner, choice), "Selecting an eligible starter succeeds");
+        var mouse = deployed(owner);
+        h.assertTrue(
+                mouse.isAlive()
+                        && mouse.isOwnedBy(owner)
+                        && mouse.isBonded()
+                        && mouse.species() == CompanionSpecies.MUADDIB,
+                "The selected starter spawns tame and bonded");
+        h.assertFalse(
+                charm.has(marker) || reopened.clickMenuButton(owner, choice),
+                "Redemption removes the marker and closes the menu");
+        StarterMenu.firstJoin(new PlayerEvent.PlayerLoggedInEvent(owner));
+        h.assertTrue(
+                owner.getInventory().countItem(KindredItems.KINDRED_CHARM.get()) == 1,
+                "Returning players do not get another charm");
+        finish(h, owner);
+    }
+
+    private static void noStarterCharm(GameTestHelper h) {
+        boolean previous = KindredConfig.COMMON.startWithKindred.get();
+        ServerPlayer owner;
+        try {
+            KindredConfig.COMMON.startWithKindred.set(false);
+            owner = player(h);
+        } finally {
+            KindredConfig.COMMON.startWithKindred.set(previous);
+        }
+        StarterMenu.firstJoin(new PlayerEvent.PlayerLoggedInEvent(owner));
+        h.assertTrue(
+                owner.getInventory().countItem(KindredItems.KINDRED_CHARM.get()) == 0,
+                "Joining with the option off does not grant a charm on a later login");
+        finish(h, owner);
+    }
+
+    private static void campBurrow(GameTestHelper h) {
+        var owner = player(h);
+        var mouse = pet(h, CompanionSpecies.MUADDIB, owner, true);
+        mouse.addExperience(Integer.MAX_VALUE / 2);
+        mouse.setNoGravity(true);
+        var camp = mouse.blockPosition();
+        var campCenter = Vec3.atBottomCenterOf(camp);
+        var level = h.getLevel();
+        owner.setShiftKeyDown(true);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COMPASS));
+        mouse.mobInteract(owner, InteractionHand.MAIN_HAND);
+        owner.setShiftKeyDown(false);
+        h.assertTrue(mouse.camp().orElseThrow().pos().equals(camp), "The compass marks the scout's position");
+        var departure = campCenter.add(5, 0, 0);
+        mouse.setPos(departure);
+        owner.teleportTo(departure.x + 1, departure.y, departure.z);
+        for (BlockPos pos : BlockPos.betweenClosed(camp.offset(-2, -3, -2), camp.offset(2, 3, 2))) {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        h.assertTrue(mouse.useActiveAbility(owner), "The bonded pair starts digging");
+        h.assertFalse(mouse.useActiveAbility(owner), "A second trip cannot start during the dig");
+        h.runAfterDelay(22, () -> {
+            h.assertTrue(
+                    mouse.distanceToSqr(departure) < 1 && owner.distanceToSqr(departure) < 4,
+                    "A blocked camp leaves both travelers at departure");
+            for (BlockPos pos : BlockPos.betweenClosed(camp, camp.offset(1, 2, 0))) {
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+            h.assertTrue(mouse.useActiveAbility(owner), "A blocked trip can be retried immediately");
+        });
+        h.runAfterDelay(
+                31,
+                () -> h.assertTrue(
+                        mouse.distanceToSqr(departure) < 1 && owner.distanceToSqr(departure) < 4,
+                        "Neither traveler teleports during the descent"));
+        h.runAfterDelay(44, () -> {
+            h.assertTrue(
+                    mouse.distanceToSqr(campCenter) <= 2 && owner.distanceToSqr(campCenter) <= 2,
+                    "Both travelers emerge at camp");
+            h.assertFalse(
+                    mouse.getBoundingBox().intersects(owner.getBoundingBox()),
+                    "Each traveler has a separate landing spot");
+            h.assertTrue(
+                    mouse.abilityCooldownTicks(CompanionAbilities.HOMEWARD_BEAT.id()) >= 1195,
+                    "A successful trip starts the minute cooldown");
+            finish(h, owner);
+        });
+    }
+
+    private static void scoutGift(GameTestHelper h) {
+        var owner = player(h);
+        var mouse = pet(h, CompanionSpecies.MUADDIB, owner, true);
+        var ability = CompanionAbilities.BURIED_GIFT;
+        h.assertFalse(mouse.hasAbility(ability), "A new scout cannot find gifts");
+        mouse.addExperience(Integer.MAX_VALUE / 2);
+        h.assertTrue(mouse.hasAbility(ability), "The scout learns Buried Gift");
+        mouse.setCommand(CompanionCommand.FOLLOW);
+        ability.serverTick(mouse, owner);
+        h.assertFalse(owner.hasData(KindredAttachments.LAST_SCOUT_GIFT_DAY), "A traveling scout saves the daily roll");
+        mouse.setCommand(CompanionCommand.STAY);
+        long seed = 0;
+        do {
+            mouse.getRandom().setSeed(seed++);
+        } while (!mouse.getRandom().nextBoolean());
+        mouse.getRandom().setSeed(seed - 1);
+        owner.getInventory().clearContent();
+        ability.serverTick(mouse, owner);
+        h.assertFalse(owner.getInventory().isEmpty(), "A successful roll delivers archaeology loot");
+        owner.getInventory().clearContent();
+        var other = pet(h, CompanionSpecies.MUADDIB, owner, true);
+        other.addExperience(Integer.MAX_VALUE / 2);
+        other.getRandom().setSeed(seed - 1);
+        ability.serverTick(other, owner);
+        h.assertTrue(owner.getInventory().isEmpty(), "A second scout cannot repeat today's gift");
+        finish(h, owner);
+    }
+
+    private static void wrapCharges(GameTestHelper h) {
+        var wrap = KindredItems.DEWCATCHER_WRAP.toStack();
+        wrap.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        h.assertTrue(DewcatcherWrap.charges(wrap) == 1, "A filled legacy wrap keeps its charge");
+        for (int i = 0; i < 12; i++) DewcatcherWrap.addCharge(wrap, 1);
+        h.assertTrue(DewcatcherWrap.charges(wrap) == 10, "A full wrap stores ten charges");
+        var copy = wrap.copy();
+        for (int i = 9; i >= 0; i--) {
+            DewcatcherWrap.addCharge(copy, -1);
+            h.assertTrue(DewcatcherWrap.charges(copy) == i, "A stored charge can be spent one at a time");
+        }
+        DewcatcherWrap.addCharge(copy, -1);
+        h.assertTrue(DewcatcherWrap.charges(copy) == 0 && !copy.hasFoil(), "An empty wrap cannot spend more dew");
+        h.succeed();
+    }
+
+    private static void jukeboxDance(GameTestHelper h) {
+        BlockPos box = new BlockPos(3, 1, 3);
+        h.setBlock(box, Blocks.JUKEBOX);
+        var jukebox = (JukeboxBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(box));
+        var mouse = h.spawnWithNoFreeWill(KindredEntities.type(CompanionSpecies.MUADDIB), box.east(2));
+        mouse.setNoGravity(true);
+        h.runAfterDelay(12, () -> {
+            h.assertFalse(mouse.hearsMusic(), "An empty jukebox must leave the mouse idle");
+            jukebox.setTheItem(new ItemStack(Items.MUSIC_DISC_CAT));
+        });
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(mouse.hearsMusic(), "An active record should trigger the dance");
+            mouse.setPos(Vec3.atCenterOf(h.absolutePos(box.east(8))));
+        });
+        h.runAfterDelay(38, () -> {
+            h.assertFalse(mouse.hearsMusic(), "Leaving the six-block radius should end the dance");
+            mouse.setPos(Vec3.atCenterOf(h.absolutePos(box.east(2))));
+        });
+        h.runAfterDelay(51, () -> {
+            h.assertTrue(mouse.hearsMusic(), "Walking into range mid-song should trigger the dance");
+            jukebox.setTheItem(ItemStack.EMPTY);
+        });
+        h.runAfterDelay(64, () -> {
+            h.assertFalse(mouse.hearsMusic(), "Ejecting the record should end the dance");
+            h.succeed();
         });
     }
 

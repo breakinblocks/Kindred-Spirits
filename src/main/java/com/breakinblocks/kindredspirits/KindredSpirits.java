@@ -5,6 +5,7 @@ import com.breakinblocks.kindredspirits.companion.CompanionEntity;
 import com.breakinblocks.kindredspirits.companion.CompanionSpecies;
 import com.breakinblocks.kindredspirits.companion.CompanionWorldData;
 import com.breakinblocks.kindredspirits.config.KindredConfig;
+import com.breakinblocks.kindredspirits.menu.StarterMenu;
 import com.breakinblocks.kindredspirits.registry.KindredAttachments;
 import com.breakinblocks.kindredspirits.registry.KindredBlocks;
 import com.breakinblocks.kindredspirits.registry.KindredCreativeTabs;
@@ -44,6 +45,7 @@ public class KindredSpirits {
         KindredBlocks.BLOCKS.register(modEventBus);
         KindredEntities.ENTITY_TYPES.register(modEventBus);
         KindredItems.ITEMS.register(modEventBus);
+        KindredItems.COMPONENTS.register(modEventBus);
         CompanionWorldData.init();
         KindredAttachments.ATTACHMENT_TYPES.register(modEventBus);
         KindredLootModifiers.TYPES.register(modEventBus);
@@ -57,6 +59,7 @@ public class KindredSpirits {
         modContainer.registerConfig(ModConfig.Type.COMMON, KindredConfig.COMMON_SPEC);
 
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(StarterMenu::registerDataMap);
         modEventBus.addListener(this::createAttributes);
 
         if (dist.isClient()) {
