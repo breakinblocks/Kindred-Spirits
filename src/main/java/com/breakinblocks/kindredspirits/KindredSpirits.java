@@ -44,6 +44,7 @@ public class KindredSpirits {
         KindredBlocks.BLOCKS.register(modEventBus);
         KindredEntities.ENTITY_TYPES.register(modEventBus);
         KindredItems.ITEMS.register(modEventBus);
+        KindredItems.COMPONENTS.register(modEventBus);
         CompanionWorldData.init();
         KindredAttachments.ATTACHMENT_TYPES.register(modEventBus);
         KindredLootModifiers.TYPES.register(modEventBus);

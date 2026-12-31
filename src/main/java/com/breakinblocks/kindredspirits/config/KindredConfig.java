@@ -82,7 +82,7 @@ public final class KindredConfig {
                                         .defineInRange("movement_speed", defaults.moveSpeed(), 0.0, 2.0),
                                 builder.comment("Base attack damage at level 1.")
                                         .defineInRange("attack_damage", defaults.attackDamage(), 0.0, 1024.0),
-                                builder.comment("Base armour.").defineInRange("armour", defaults.armour(), 0.0, 30.0),
+                                builder.comment("Base armor.").defineInRange("armour", defaults.armour(), 0.0, 30.0),
                                 builder.comment("Base knockback resistance, 0 to 1.")
                                         .defineInRange(
                                                 "knockback_resistance", defaults.knockbackResistance(), 0.0, 1.0),
@@ -114,6 +114,7 @@ public final class KindredConfig {
     }
 
     public static final class Common {
+        public final ModConfigSpec.BooleanValue startWithKindred;
         public final ModConfigSpec.IntValue maxLevel;
         public final ModConfigSpec.IntValue baseExperience;
         public final ModConfigSpec.IntValue experiencePerFeed;
@@ -177,7 +178,7 @@ public final class KindredConfig {
             attackPerLevel = builder.comment(
                             "Extra attack damage added per level, before the species growth multiplier.")
                     .defineInRange("attack_per_level", 0.35, 0.0, 20.0);
-            armourPerLevel = builder.comment("Extra armour added per level, before the species growth multiplier.")
+            armourPerLevel = builder.comment("Extra armor added per level, before the species growth multiplier.")
                     .defineInRange("armour_per_level", 0.125, 0.0, 5.0);
             speedPerLevel = builder.comment(
                             "Extra movement speed added per level, before the species growth multiplier.")
@@ -207,10 +208,10 @@ public final class KindredConfig {
                             "a five star companion twice the experience of a fresh one.")
                     .defineInRange("star_experience_bonus", 0.2, 0.0, 5.0);
             starAttackBonus = builder.comment(
-                            "Extra attack damage for each star, as a fraction of the levelled value. Stars add",
+                            "Extra attack damage for each star, as a fraction of the leveled value. Stars add",
                             "together, so 0.05 gives a five star companion a quarter more.")
                     .defineInRange("star_attack_bonus", 0.05, 0.0, 5.0);
-            starArmourBonus = builder.comment("Flat armour added for each star.")
+            starArmourBonus = builder.comment("Flat armor added for each star.")
                     .defineInRange("star_armour_bonus", 0.25, 0.0, 20.0);
             builder.pop();
 
@@ -270,11 +271,14 @@ public final class KindredConfig {
             builder.pop();
 
             builder.push("charm");
+            startWithKindred = builder.comment(
+                            "Give first-time players a charm that lets them choose a bonded companion.")
+                    .define("start_with_kindred", true);
             reviveCooldownSeconds = builder.comment(
                             "Seconds a charm must rest before it can revive a companion that died.")
                     .defineInRange("revive_cooldown_seconds", 300, 0, 86400);
             reviveExperiencePenalty = builder.comment(
-                            "Fraction of progress towards the next level lost when a companion is revived.")
+                            "Fraction of progress toward the next level lost when a companion is revived.")
                     .defineInRange("revive_experience_penalty", 0.5, 0.0, 1.0);
             mimicOwnerWeapon = builder.comment(
                             "Let a companion that carries weapons copy the weapon its owner is holding.",
@@ -299,8 +303,12 @@ public final class KindredConfig {
         public final ModConfigSpec.BooleanValue showLevelInName;
         public final ModConfigSpec.BooleanValue resolveCompanionSkins;
 
+        public final ModConfigSpec.BooleanValue reduceInterfaceMotion;
+
         Client(ModConfigSpec.Builder builder) {
             builder.push("display");
+            reduceInterfaceMotion = builder.comment("Skip hover and selection animations in Kindred menus.")
+                    .define("reduce_interface_motion", false);
             showLevelInName = builder.comment("Append the companion's level to its name plate.")
                     .define("show_level_in_name", true);
             resolveCompanionSkins = builder.comment(

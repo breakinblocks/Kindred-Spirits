@@ -54,5 +54,21 @@ Saereth, AlfredGG
 ## Credits
 
 The Nightfox model, texture and animations are by **samus2002**, from the
-RPG Pet Pack Vol.2 (Oriental) asset pack, used under its licence. The pack's terms
+RPG Pet Pack Vol.2 (Oriental) asset pack, used under its license. The pack's terms
 permit editing and use in content with credit to the creator, and prohibit resale.
+
+
+## Starter companions
+
+Set `charm.start_with_kindred` in `kindredspirits-common.toml` to control the charm granted on a player's first join. The option defaults to `true`.
+
+Datapacks can override individual species in `data/kindredspirits/data_maps/entity_type/starter.json`. For example, this adds the Baby Dragon to the picker and removes the Gremlin. Other entries keep their existing settings.
+
+```json
+{
+  "values": {
+    "kindredspirits:baby_dragon": true,
+    "kindredspirits:gremlin": false
+  }
+}
+```

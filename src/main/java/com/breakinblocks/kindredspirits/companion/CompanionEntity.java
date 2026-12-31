@@ -6,6 +6,7 @@ import com.breakinblocks.kindredspirits.block.CompanionBedBlock;
 import com.breakinblocks.kindredspirits.companion.ability.CompanionAbilities;
 import com.breakinblocks.kindredspirits.companion.ability.CompanionAbility;
 import com.breakinblocks.kindredspirits.config.KindredConfig;
+import com.breakinblocks.kindredspirits.item.DewcatcherWrap;
 import com.breakinblocks.kindredspirits.item.KindredCharmItem;
 import com.breakinblocks.kindredspirits.item.KindredEquipmentItem;
 import com.breakinblocks.kindredspirits.menu.KindredStorageMenu;
@@ -38,6 +39,7 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -55,6 +57,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -80,9 +83,11 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -107,7 +112,9 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.ValueInput;
@@ -158,6 +165,10 @@ public class CompanionEntity extends TamableAnimal
             SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_AGGRESSION =
             SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> DATA_FLASK_FULL =
+            SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_MUSIC_NEARBY =
+            SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_BONDED =
             SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> DATA_DISABLED_ABILITIES =
@@ -181,6 +192,7 @@ public class CompanionEntity extends TamableAnimal
     public static final String MAIN_CONTROLLER = "main";
     public static final String ACTION_CONTROLLER = "action";
 
+    private static final RawAnimation DANCE = RawAnimation.begin().thenLoop(CompanionAnimations.DANCE);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(CompanionAnimations.IDLE);
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(CompanionAnimations.WALK);
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop(CompanionAnimations.RUN);
@@ -278,6 +290,8 @@ public class CompanionEntity extends TamableAnimal
     private CompanionLights lights = new CompanionLights();
     private int cachedAbilityLevel = -1;
     private int cachedAbilityBond = -1;
+    private @Nullable CampBurrow pendingBurrow;
+    private Optional<GlobalPos> camp = Optional.empty();
     private ItemStack equipment = ItemStack.EMPTY;
     private final List<Meteor> meteors = new ArrayList<>();
     private @Nullable CompanionCommand tabletWanderRestore;
@@ -294,6 +308,28 @@ public class CompanionEntity extends TamableAnimal
         this.setTame(false, false);
 
         if (level instanceof ServerLevel) {
+            if (species == CompanionSpecies.MUADDIB) {
+                this.goalSelector.addGoal(
+                        2,
+                        new AvoidEntityGoal<>(
+                                this,
+                                Player.class,
+                                4.0f,
+                                1.2,
+                                1.4,
+                                player -> !this.isTame() && !player.isShiftKeyDown()));
+                this.goalSelector.addGoal(
+                        2,
+                        this.gated(
+                                new LeapAtTargetGoal(this, 0.36f) {
+                                    @Override
+                                    public void start() {
+                                        super.start();
+                                        playCompanionAnim(CompanionAnimations.JUMP_ATTACK);
+                                    }
+                                },
+                                () -> this.hasAbility(CompanionAbilities.HEEL_KICK)));
+            }
             switch (species.combatStyle()) {
                 case RANGED ->
                     this.goalSelector.addGoal(3, this.gated(new CompanionRangedAttackGoal(this, 1.1), () -> true));
@@ -318,6 +354,15 @@ public class CompanionEntity extends TamableAnimal
                 .add(Attributes.KNOCKBACK_RESISTANCE, species.knockbackResistance())
                 .add(Attributes.FOLLOW_RANGE, species.followRange())
                 .add(Attributes.ENTITY_INTERACTION_RANGE, 0.0);
+    }
+
+    @Override
+    public float getWalkTargetValue(BlockPos pos, LevelReader level) {
+        if (species() == CompanionSpecies.MUADDIB
+                && level.getBlockState(pos.below()).is(BlockTags.SAND)) {
+            return 10.0F;
+        }
+        return super.getWalkTargetValue(pos, level);
     }
 
     public CompanionSpecies species() {
@@ -451,6 +496,8 @@ public class CompanionEntity extends TamableAnimal
         entityData.define(DATA_STARS, 0);
         entityData.define(DATA_COMMAND, (byte) CompanionCommand.FOLLOW.ordinal());
         entityData.define(DATA_AGGRESSION, (byte) CompanionAggression.NEUTRAL.ordinal());
+        entityData.define(DATA_FLASK_FULL, false);
+        entityData.define(DATA_MUSIC_NEARBY, false);
         entityData.define(DATA_BONDED, false);
         entityData.define(DATA_SKIN, "");
         entityData.define(DATA_DYE, NO_DYE);
@@ -505,9 +552,10 @@ public class CompanionEntity extends TamableAnimal
         this.progress = input.read("Progress", CompanionProgress.CODEC).orElseGet(CompanionProgress::new);
         this.entityData.set(DATA_BONDED, input.getBooleanOr("Bonded", false));
         this.abilityCooldowns.clear();
-        this.abilityCooldowns.putAll(input.read("CompanionState", CompanionState.CODEC)
-                .orElse(CompanionState.LEGACY)
-                .cooldowns());
+        CompanionState saved =
+                input.read("CompanionState", CompanionState.CODEC).orElse(CompanionState.LEGACY);
+        this.abilityCooldowns.putAll(saved.cooldowns());
+        this.camp = saved.camp();
         this.lights = input.read("Lights", CompanionLights.CODEC).orElseGet(CompanionLights::new);
         this.playedSpawnAnimation = input.getBooleanOr("PlayedSpawnAnimation", true);
         this.entityData.set(DATA_SKIN, input.getStringOr("Skin", ""));
@@ -882,6 +930,8 @@ public class CompanionEntity extends TamableAnimal
 
     public void showEquipment(ItemStack stack) {
         this.entityData.set(DATA_EQUIPMENT_ID, equipmentId(stack));
+        this.entityData.set(
+                DATA_FLASK_FULL, stack.is(KindredItems.DEWCATCHER_WRAP) && DewcatcherWrap.charges(stack) > 0);
     }
 
     public void setEquipment(ItemStack stack) {
@@ -1135,7 +1185,17 @@ public class CompanionEntity extends TamableAnimal
     }
 
     public CompanionState savedState() {
-        return new CompanionState(this.getHealth(), this.abilityCooldowns);
+        return new CompanionState(this.getHealth(), this.abilityCooldowns, this.camp);
+    }
+
+    public boolean beginCampBurrow(ServerPlayer owner) {
+        if (this.pendingBurrow != null || !this.isAbilityReady(CompanionAbilities.HOMEWARD_BEAT.id())) return false;
+        this.pendingBurrow = CampBurrow.begin(this, owner);
+        return this.pendingBurrow != null;
+    }
+
+    public Optional<GlobalPos> camp() {
+        return this.camp;
     }
 
     public void restoreProgress(CompanionSnapshot snapshot, int experience) {
@@ -1149,6 +1209,7 @@ public class CompanionEntity extends TamableAnimal
         this.setDisabledAbilityNames(snapshot.disabledAbilities());
         this.abilityCooldowns.clear();
         this.abilityCooldowns.putAll(snapshot.state().cooldowns());
+        this.camp = snapshot.state().camp();
         this.applyLevelScaling(false);
         float health = snapshot.state().health();
         this.setHealth(
@@ -1287,6 +1348,10 @@ public class CompanionEntity extends TamableAnimal
             this.discard();
             return;
         }
+        if (this.species == CompanionSpecies.MUADDIB && (this.tickCount + this.getId()) % 10 == 0) {
+            this.entityData.set(
+                    DATA_MUSIC_NEARBY, this.getTarget() == null && this.hearsJukebox((ServerLevel) this.level()));
+        }
         this.showEquipment(this.equipment);
         this.entityData.set(DATA_QUOKKA_FLEEING, this.isQuokkaFleeing());
         QuokkaSupport.tick(this);
@@ -1362,6 +1427,7 @@ public class CompanionEntity extends TamableAnimal
             this.refreshEquipment();
         }
 
+        if (this.pendingBurrow != null && this.pendingBurrow.tick(this)) this.pendingBurrow = null;
         this.tickAbilityCooldowns();
         this.tickLeapImpact();
         this.tickShockwave();
@@ -1455,6 +1521,16 @@ public class CompanionEntity extends TamableAnimal
         }
 
         if (this.isTame() && this.isOwnedBy(player)) {
+            if (player.isSecondaryUseActive()
+                    && this.isBonded()
+                    && stack.is(Items.COMPASS)
+                    && this.hasAbility(CompanionAbilities.HOMEWARD_BEAT)) {
+                return this.serverOnly(() -> {
+                    this.camp = Optional.of(GlobalPos.of(this.level().dimension(), this.blockPosition()));
+                    player.sendSystemMessage(Component.translatable("message.kindredspirits.camp_marked"));
+                    this.reportToOwner();
+                });
+            }
             if (player.isSecondaryUseActive()) {
                 return this.serverOnly(() -> this.cycleCommandBy(player));
             }
@@ -2435,6 +2511,9 @@ public class CompanionEntity extends TamableAnimal
         addTriggerable(action, CompanionAnimations.SPECIAL_ATTACK, SPECIAL_ATTACK);
         addTriggerable(action, CompanionAnimations.JUMP_ATTACK, JUMP_ATTACK);
         addTriggerable(action, CompanionAnimations.DIG, DIG);
+        addTriggerable(
+                action, CompanionAnimations.BURROW_IN, RawAnimation.begin().thenPlay(CompanionAnimations.BURROW_IN));
+        addTriggerable(action, CompanionAnimations.EMERGE, RawAnimation.begin().thenPlay(CompanionAnimations.EMERGE));
         addTriggerable(action, CompanionAnimations.SHOOT, SHOOT);
         addTriggerable(action, CompanionAnimations.HURT, HURT);
         addTriggerable(action, CompanionAnimations.SPAWN, SPAWN);
@@ -2448,6 +2527,31 @@ public class CompanionEntity extends TamableAnimal
         if (this.species.hasAnimation(name)) {
             controller.triggerableAnim(name, animation);
         }
+    }
+
+    public boolean flaskFull() {
+        return this.entityData.get(DATA_FLASK_FULL);
+    }
+
+    public boolean hearsMusic() {
+        return this.entityData.get(DATA_MUSIC_NEARBY);
+    }
+
+    private boolean hearsJukebox(ServerLevel level) {
+        BlockPos pos = this.blockPosition();
+        int radius = 6;
+        for (int x = (pos.getX() - radius) >> 4; x <= (pos.getX() + radius) >> 4; x++) {
+            for (int z = (pos.getZ() - radius) >> 4; z <= (pos.getZ() + radius) >> 4; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) continue;
+                for (var block : chunk.getBlockEntities().values()) {
+                    if (block instanceof JukeboxBlockEntity jukebox
+                            && jukebox.getBlockPos().closerToCenterThan(this.position(), radius)
+                            && jukebox.getSongPlayer().isPlaying()) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private PlayState animateMain(AnimationTest<CompanionEntity> test) {
@@ -2464,12 +2568,18 @@ public class CompanionEntity extends TamableAnimal
             return PlayState.STOP;
         }
 
+        if (companion.hearsMusic() && !test.isMoving() && companion.onGround() && !companion.isInWater()) {
+            return test.setAndContinue(DANCE);
+        }
         if (companion.isInSittingPose() && species.hasAnimation(CompanionAnimations.SIT)) {
             return test.setAndContinue(companion.sitAnimation());
         }
 
         companion.sitVariantUntil = 0L;
 
+        if (species == CompanionSpecies.MUADDIB && !companion.onGround() && !companion.isInWater()) {
+            return test.setAndContinue(FLY);
+        }
         if (!test.isMoving()) {
             return test.setAndContinue(IDLE);
         }

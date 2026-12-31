@@ -28,6 +28,23 @@ public final class KindredAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, KindredSpirits.MOD_ID);
 
+    public static final Supplier<AttachmentType<Boolean>> STARTER_CHECKED = ATTACHMENT_TYPES.register(
+            "starter_checked",
+            () -> AttachmentType.builder(() -> false)
+                    .serialize(Codec.BOOL.fieldOf("checked"))
+                    .copyOnDeath()
+                    .build());
+
+    public static final Supplier<AttachmentType<Long>> LAST_SCOUT_GIFT_DAY = ATTACHMENT_TYPES.register(
+            "last_scout_gift_day",
+            () -> AttachmentType.builder(() -> Long.MIN_VALUE)
+                    .serialize(Codec.LONG.fieldOf("day"))
+                    .copyOnDeath()
+                    .build());
+    public static final Supplier<AttachmentType<Long>> BURROW_PHASE_END = ATTACHMENT_TYPES.register(
+            "burrow_phase_end",
+            () -> AttachmentType.builder(() -> 0L).sync(ByteBufCodecs.VAR_LONG).build());
+
     public static final Supplier<AttachmentType<Long>> CHARMED = ATTACHMENT_TYPES.register(
             "charmed",
             () -> AttachmentType.builder(() -> 0L)

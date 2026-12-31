@@ -1,0 +1,12 @@
+{
+  "values": {
+    "kindredspirits:nightfox": true,
+    "kindredspirits:mini_player": true,
+    "kindredspirits:quokka": true,
+    "kindredspirits:gremlin": true,
+    "kindredspirits:direwolf": true,
+    "kindredspirits:muaddib": true,
+    "kindredspirits:trex": false,
+    "kindredspirits:baby_dragon": false
+  }
+}

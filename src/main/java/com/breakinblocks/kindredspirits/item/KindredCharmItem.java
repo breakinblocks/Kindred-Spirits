@@ -15,6 +15,7 @@ import com.breakinblocks.kindredspirits.companion.ability.CompanionAbilities;
 import com.breakinblocks.kindredspirits.companion.ability.CompanionAbility;
 import com.breakinblocks.kindredspirits.config.KindredConfig;
 import com.breakinblocks.kindredspirits.integration.curios.KindredCurios;
+import com.breakinblocks.kindredspirits.menu.StarterMenu;
 import com.breakinblocks.kindredspirits.net.CharmView;
 import com.breakinblocks.kindredspirits.net.KindredNetworking;
 import com.breakinblocks.kindredspirits.registry.KindredAttachments;
@@ -63,6 +64,7 @@ public class KindredCharmItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(
             ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (stack.has(KindredItems.STARTER_CHARM.get())) return use(player.level(), player, hand);
         if (!(target instanceof CompanionEntity companion) || !companion.isOwnedBy(player)) {
             return InteractionResult.PASS;
         }
@@ -83,7 +85,8 @@ public class KindredCharmItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
-            KindredNetworking.sendCharmView(serverPlayer, true);
+            if (player.getItemInHand(hand).has(KindredItems.STARTER_CHARM.get())) StarterMenu.open(serverPlayer, hand);
+            else KindredNetworking.sendCharmView(serverPlayer, true);
         }
 
         return InteractionResult.SUCCESS;
@@ -120,6 +123,10 @@ public class KindredCharmItem extends Item {
             return;
         }
 
+        bind(player, companion);
+    }
+
+    public static void bind(ServerPlayer player, CompanionEntity companion) {
         KindredAttachments.modifyBond(
                 player, current -> snapshot(current, companion).withStored(false));
         KindredAttachments.modify(player, record -> record.withBonded(record.companionsBonded() + 1));
