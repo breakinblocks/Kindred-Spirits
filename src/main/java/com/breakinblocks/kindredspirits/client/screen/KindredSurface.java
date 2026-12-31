@@ -74,7 +74,18 @@ final class KindredSurface {
                         false);
                 var font = Minecraft.getInstance().font;
                 int foreground = !active ? ARGB.srgbLerp(0.58f, CARD, TEXT) : primary ? 0xFF17242A : TEXT;
-                int labelX = getX() + (getWidth() - font.width(getMessage())) / 2;
+                int available = Math.max(1, getWidth() - 4);
+                int labelWidth = font.width(getMessage());
+                if (labelWidth > available) {
+                    float scale = available / (float) labelWidth;
+                    g.pose().pushMatrix();
+                    g.pose().translate(getX() + getWidth() / 2f, getY() + getHeight() / 2f);
+                    g.pose().scale(scale);
+                    g.text(font, getMessage(), -labelWidth / 2, -font.lineHeight / 2, foreground, false);
+                    g.pose().popMatrix();
+                    return;
+                }
+                int labelX = getX() + (getWidth() - labelWidth) / 2;
                 int labelY = getY() + (getHeight() - font.lineHeight + 1) / 2;
                 g.text(font, getMessage(), labelX, labelY, foreground, false);
             }

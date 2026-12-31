@@ -268,6 +268,10 @@ public final class KindredCommands {
 
             CompanionEntity nearest = CompanionProgressEvents.bondedCompanionNear(player, SEARCH_RANGE)
                     .orElse(null);
+            if (nearest != null && nearest.species() != CompanionSpecies.BABY_DRAGON) {
+                source.sendFailure(Component.translatable("message.kindredspirits.smelt_requires_dragon"));
+                return 0;
+            }
             return KindredCharmItem.useAbility(player, bond, nearest) ? 1 : 0;
         });
     }

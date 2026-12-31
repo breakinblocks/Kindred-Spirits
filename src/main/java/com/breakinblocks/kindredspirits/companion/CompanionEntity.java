@@ -58,6 +58,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Prediction;
@@ -114,6 +115,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -355,6 +357,15 @@ public class CompanionEntity extends TamableAnimal
                 .add(Attributes.KNOCKBACK_RESISTANCE, species.knockbackResistance())
                 .add(Attributes.FOLLOW_RANGE, species.followRange())
                 .add(Attributes.ENTITY_INTERACTION_RANGE, 0.0);
+    }
+
+    @Override
+    public float getWalkTargetValue(BlockPos pos, LevelReader level) {
+        if (species() == CompanionSpecies.MUADDIB
+                && level.getBlockState(pos.below()).is(BlockTags.SAND)) {
+            return 10.0F;
+        }
+        return super.getWalkTargetValue(pos, level);
     }
 
     public CompanionSpecies species() {
